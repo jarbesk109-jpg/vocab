@@ -54,8 +54,10 @@ export function Result({ deck, state, today, result, onAgain, onTest }: Props) {
   const kpi: number = state.meta.settings?.kpi ?? 90;
   const streak = computeStreak(state.meta.activity || {}, state.meta.streak?.freezeUsedDays ?? [], today);
   // Thẻ <a> không nhận autoFocus: tự đưa focus vào để Enter về Hôm nay (học chỉ bằng bàn phím).
+  // Có nút "Kiểm tra ngay" thì Enter vào bài Kiểm tra.
   const homeRef = useRef<HTMLAnchorElement>(null);
-  useEffect(() => homeRef.current?.focus(), []);
+  const testRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => (testRef.current ?? homeRef.current)?.focus(), []);
 
   let title: string;
   let sub: string;
@@ -157,11 +159,11 @@ export function Result({ deck, state, today, result, onAgain, onTest }: Props) {
 
       <div className="result-actions">
         {testNext && (
-          <button className="btn btn-primary btn-lg" type="button" onClick={onTest}>
+          <button ref={testRef} className="btn btn-primary btn-lg" type="button" onClick={onTest} data-autofocus="">
             Kiểm tra ngay
           </button>
         )}
-        <a className={testNext ? 'btn btn-lg' : 'btn btn-primary btn-lg'} href={hrefOf('today')} ref={homeRef} data-autofocus="">
+        <a className={testNext ? 'btn btn-lg' : 'btn btn-primary btn-lg'} href={hrefOf('today')} ref={homeRef} data-autofocus={testNext ? undefined : ''}>
           Về Hôm nay
         </a>
         <button className="btn btn-lg" type="button" onClick={onAgain}>

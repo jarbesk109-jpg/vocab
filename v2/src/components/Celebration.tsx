@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Flame } from './Flame';
 
+/** Mới hiện trong khoảng này thì Enter chưa đóng: người học thường đang bấm Enter để qua câu cuối. */
+const ENTER_GUARD_MS = 900;
+
 type Props = { count: number; freezeEarned: boolean; onClose: () => void; /** Thay chữ mặc định về streak (ví dụ: học hết kho từ). */ title?: string; text?: string };
 
 /** Màn chúc mừng lớn giữa màn hình ở các mốc streak 10, 50, 100, 200, 300… Đóng bằng nút, Enter, Esc hoặc bấm ra ngoài. */
@@ -13,6 +16,7 @@ export function Celebration({ count, freezeEarned, onClose, title, text }: Props
     // (màn kết quả hiện ra bên dưới cùng lúc và muốn focus nút "Về Hôm nay").
     let back = document.activeElement as HTMLElement | null;
     btn.current?.focus();
+    const openedAt = performance.now();
     const onFocus = (e: FocusEvent) => {
       const t = e.target as HTMLElement;
       if (card.current && !card.current.contains(t)) {
@@ -22,7 +26,11 @@ export function Celebration({ count, freezeEarned, onClose, title, text }: Props
     };
     document.addEventListener('focusin', onFocus);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Enter' && performance.now() - openedAt < ENTER_GUARD_MS) {
+        // Enter này là của câu vừa trả lời, không phải để đóng màn chúc mừng.
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
       } else if (e.key !== 'Enter' && e.key !== 'Tab') {

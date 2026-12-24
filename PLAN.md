@@ -698,7 +698,7 @@ Khối lượng khoảng 29 giờ. Nếu trễ, cắt theo thứ tự: 2.13b (v�
   - **I**: nhắc giờ học cố định (thông báo).
   - Đã bỏ: B (vòng vá lỗi sau Kiểm tra), E (giới hạn số từ mỗi deck), H (tự dùng băng).
 
-**Khang ghi thêm 15/11 (CHƯA làm, chưa lên task; mục 1–6 là việc Khang muốn có, mục 7 là ĐỀ XUẤT chưa duyệt):**
+**Khang ghi thêm 15/11 (mục 1–6 ĐÃ LÀM ngày 24/12, xem ghi chú P3.1–P3.6 ở mục 9; mục 1–6 là việc Khang muốn có, mục 7 là ĐỀ XUẤT chưa duyệt):**
 
 1. **Kho từ vựng.** Khang nạp file `C:\Kingston\Vibe-coding\Vocab-app\kho-tu-vung.txt` (mỗi dòng `từ<Tab>nghĩa`; file này KHÔNG đưa lên repo). Khi kho deck mới hết mà hôm đó cần deck mới, app tự lấy ngẫu nhiên 15 từ trong kho tạo deck mới và xoá các từ đó khỏi kho; bỏ qua từ đã có trong deck khác; hôm đó đã có deck mới thì không tạo. Kho còn dưới khoảng 3 deck thì báo "sắp hết kho". Học hết kho thì hiện màn chúc mừng lớn.
 2. **Thẻ yếu.** Thẻ còn sai ở lần ôn +16 không xong vòng cùng deck, mà tách vào deck "Thẻ yếu" do app tự tạo, chạy lịch ôn riêng.
@@ -1145,6 +1145,37 @@ Thử thêm ngoài checklist:
   - Sửa kèm một dòng ở giao diện đang chạy (`v2/src/screens/Result.tsx`): danh sách câu sai tìm thẻ ở mọi deck, vì thẻ sai ở lần ôn +16 đã sang "Thẻ yếu" ngay lúc xong bài (không sửa thì hiện "(thẻ đã xoá)"). Ngoài dòng này chưa có giao diện nào cho Thẻ yếu: deck hiện ra như một deck thường, màn Kết quả chưa nói "N thẻ đã sang Thẻ yếu".
 - LƯU Ý: logic nằm trong bản build v2 nên có hiệu lực trên trang thật ngay sau khi push. Từ giờ, deck qua mốc +16 trên trang thật sẽ tách thẻ sai.
 - `npm test`: 396 test xanh; `npm run build` xanh.
+
+**Phase 3, phần còn lại (24/12, Claude làm từ điện thoại theo lời Khang "build hoàn chỉnh"): nhánh `phase-3`, CHƯA push, CHƯA làm 2.17**
+
+Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài trộn hằng tuần) và các ĐỀ XUẤT vẫn chưa làm vì Khang chưa duyệt.
+
+**P3.2 Chế độ quay lại, gợi ý Học lại** — `logic/comeback.js`, `tests/comeback.test.js`
+- Nghỉ đủ 3 ngày TRỌN thì ngày mở lại chỉ đưa 1 deck: deck chờ ôn có % thuộc cao nhất (hoà thì ít thẻ hơn). Không có deck chờ thì đưa 1 deck mới. Hôm sau tự hết. Mở app mà không học thì hôm sau vẫn là ngày quay lại.
+- "Học lại" khi trễ QUÁ 3 lần khoảng ôn (đúng 3 lần thì chưa). Chỉ là gợi ý: không đổi mốc, không tính lượt. Học xong có nút "Kiểm tra ngay".
+
+**P3.3 Kho từ vựng** — `logic/vocab.js`, `tests/vocab.test.js`, `v2/src/screens/Vocab.tsx`
+- Kho là MỘT dòng riêng trong bảng `decks` (id `vocab-store`), không cần đổi schema. Không để trong `meta` vì `meta` gửi lại sau mỗi câu trả lời.
+- Rút deck khi: hết deck mới, hôm đó chưa có deck mới, và cổng deck mới (mục 3.2) sẽ mở. Lệnh tự kiểm tra lại điều kiện nên hai máy cùng mở chỉ ra một deck.
+- Từ trùng deck khác thì bỏ khỏi kho luôn. Bản sao JSON có kèm kho; nhập bản v1 (không có kho) thì giữ kho đang có.
+- Khang nạp `kho-tu-vung.txt` ở màn Học phần → Kho từ. File đó vẫn KHÔNG đưa lên repo.
+
+**P3.4 Dịch đoạn văn** — `logic/translate.js`, `v2/src/screens/Translate.tsx`
+- Chép câu lệnh rồi dán qua Claude, không gọi API. Gợi ý sẵn 2 deck học gần nhất; tối đa 15 từ, từ chưa thuộc đứng trước. Không tính lượt.
+
+**P3.5 Giao diện**
+- "Bắt đầu" ở Hôm nay vào thẳng bài (`#/study/<id>/go`), dùng cài đặt lần trước; muốn đổi thì bấm "Đổi kiểu bài". Tải lại trang hoặc Back không tự mở phiên mới.
+- Điện thoại: đang làm bài thì ẩn thanh dưới; trắc nghiệm và Đúng/Sai dồn xuống gần ngón cái; ẩn nhãn phím.
+- Thẻ streak: lửa lớn, dải 7 ngày, đường tới mốc kế.
+- Thẻ yếu: màn Kết quả báo số thẻ vừa chuyển; màn chi tiết ghi từ học phần nào.
+
+**P3.6 Keepalive** — `.github/workflows/keep-repo-active.yml`: mỗi tháng một commit rỗng. Từ nay trước khi push từ máy phải `git pull`.
+
+**Lỗi có sẵn, tìm thấy khi thử và đã sửa**
+- Lệnh phát ra đúng lúc lượt gửi trước vừa xong thì phải chờ tới 30 giây (`logic/store.js` `flush`, `tests/flush-race.test.js`).
+- Bấm Enter qua câu cuối làm tắt luôn màn chúc mừng: giờ Enter không đóng trong 0,9 giây đầu.
+
+**Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** Supabase thật, điện thoại thật, Safari, hai nhóm test cần file JSON thật (`npm test` trên máy Khang).
 
 ---
 
