@@ -592,19 +592,32 @@ textarea {
 
 /* Streak: màu ấm duy nhất của app là ngọn lửa */
 .streak {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: var(--space-4);
 }
+.streak-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Chưa học hôm nay: lửa viền cam chờ được thắp; học rồi: lửa đặc */
 .flame {
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  fill: var(--line-strong);
+  fill: var(--flame-soft);
+  stroke: var(--flame);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  overflow: visible;
   transition: fill var(--dur) var(--ease-out);
 }
 .flame[data-lit] {
   fill: var(--flame);
+}
+.streak .flame {
+  width: 3.75rem;
+  height: 3.75rem;
 }
 .streak-body {
   flex: 1;
@@ -619,8 +632,9 @@ textarea {
 .streak-count strong {
   margin-right: var(--space-1);
   color: var(--ink);
-  font-size: var(--text-xl);
-  font-weight: 700;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .streak-status {
@@ -657,6 +671,22 @@ textarea {
   min-height: 3.25rem;
   font-size: var(--text-lg);
   text-decoration: none;
+}
+
+.primary-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.primary-setup {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .resume {
@@ -1352,7 +1382,17 @@ kbd {
 
 .decks-top {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.decks-top .btn {
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+}
+.card-from {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
 }
 .decks-top .btn,
 .deck-detail-top .btn {
@@ -1477,18 +1517,209 @@ kbd {
   }
 }
 
-/* ---------- Streak: lửa bùng, băng, màn chúc mừng ---------- */
+/* ---------- Điện thoại: trong phiên học, đáp án nằm gần ngón cái ---------- */
 
-.streak {
-  align-items: flex-start;
+/* Màn cảm ứng không có phím 1–4, Enter, \ nên không cần hiện nhãn phím */
+@media (hover: none) and (pointer: coarse) {
+  kbd {
+    display: none;
+  }
 }
-.streak-freeze {
-  color: var(--ink-2);
+@media (max-width: 44.99em) {
+  /* Đang làm bài: ẩn thanh điều hướng dưới (đã có nút Thoát), tránh bấm nhầm */
+  .app:has(.study-play) .nav {
+    display: none;
+  }
+  .app:has(.study-play) .main {
+    padding-block: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-bottom));
+  }
+  /* Trắc nghiệm, Đúng / Sai: thẻ câu hỏi giãn ra chiếm chỗ trống, các lựa chọn dồn xuống dưới.
+     Câu gõ chữ thì giữ ở trên, vì bàn phím chiếm nửa dưới. */
+  .app:has(.study-play:not([data-type='write'])) .main > .main-inner,
+  .app:has(.study-play:not([data-type='write'])) .screen {
+    height: 100%;
+  }
+  .screen:has(.study-play:not([data-type='write'])) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .study-play:not([data-type='write']) {
+    display: flex;
+    flex-direction: column;
+  }
+  .study-play:not([data-type='write']) .study-q {
+    flex: 1;
+    grid-template-rows: minmax(9rem, 1fr) auto auto;
+  }
+  .study-play:not([data-type='write']) .qcard {
+    grid-template-rows: auto 1fr;
+  }
+  .study-play:not([data-type='write']) .q-prompt {
+    align-self: center;
+    padding-bottom: var(--tap);
+    font-size: 1.75rem;
+    text-align: center;
+  }
+  .study-play .option {
+    min-height: 3.5rem;
+    padding-inline: var(--space-4);
+  }
+  .study-play:not([data-type='write']) .feedback {
+    min-height: 6.5rem;
+  }
+  .study-play:not([data-type='write']) .fb-actions .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Kho từ, Dịch đoạn văn ---------- */
+
+.vocab,
+.translate {
+  display: grid;
+  gap: var(--space-4);
+}
+.vocab > .study-exit,
+.translate > .study-exit {
+  justify-self: start;
+}
+.vocab-stat,
+.vocab-add,
+.step {
+  display: grid;
+  gap: var(--space-3);
+}
+.vocab-add > .btn:not(.btn-lg),
+.vocab-clear {
+  justify-self: start;
+}
+.vocab-count strong {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.vocab textarea,
+.translate textarea {
+  resize: vertical;
+}
+.vocab-list {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 18rem;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
 }
+.chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Streak: lửa bùng, màn chúc mừng ---------- */
+
 .streak-use {
   justify-self: start;
-  margin-top: var(--space-2);
+}
+
+/* Dải 7 ngày trong tuần */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.week i {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.week svg {
+  width: 1rem;
+  height: 1rem;
+}
+.week li[data-met] i {
+  background: var(--flame);
+  color: var(--surface);
+}
+.week li[data-when='today'] {
+  color: var(--ink);
+}
+.week li[data-when='today']:not([data-met]) i {
+  background: var(--flame-soft);
+  border: 2px dashed var(--flame);
+}
+.week li[data-when='future'] i {
+  background: none;
+  border-color: var(--line);
+}
+
+.streak-goal {
+  display: grid;
+  gap: var(--space-2);
+}
+.streak-goal .progress-fill {
+  background: var(--flame);
+}
+.streak-goal p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.comeback {
+  display: grid;
+  gap: var(--space-1);
+  background: var(--flame-soft);
+  border-color: color-mix(in srgb, var(--flame) 35%, transparent);
+}
+.comeback strong {
+  font-size: var(--text-lg);
 }
 
 .flame[data-burst] {

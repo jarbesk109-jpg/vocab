@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Flame } from './Flame';
 
-type Props = { count: number; freezeEarned: boolean; onClose: () => void };
+type Props = { count: number; freezeEarned: boolean; onClose: () => void; /** Thay chữ mặc định về streak (ví dụ: học hết kho từ). */ title?: string; text?: string };
 
 /** Màn chúc mừng lớn giữa màn hình ở các mốc streak 10, 50, 100, 200, 300… Đóng bằng nút, Enter, Esc hoặc bấm ra ngoài. */
-export function Celebration({ count, freezeEarned, onClose }: Props) {
+export function Celebration({ count, freezeEarned, onClose, title, text }: Props) {
   const btn = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
 
@@ -49,10 +49,10 @@ export function Celebration({ count, freezeEarned, onClose }: Props) {
         </div>
         <p className="celebrate-count">{count}</p>
         <h2 id="celebrate-title" className="celebrate-title">
-          ngày liên tiếp
+          {title ?? 'ngày liên tiếp'}
         </h2>
         <p className="muted">
-          Bạn đã học {count} ngày liền, không bỏ ngày nào.
+          {text ?? `Bạn đã học ${count} ngày liền, không bỏ ngày nào.`}
           {freezeEarned && ' Nhận thêm 1 băng giữ lửa.'}
         </p>
         <button ref={btn} className="btn btn-primary btn-lg" type="button" onClick={onClose}>

@@ -1,4 +1,4 @@
-import { deckProgress } from '../../../logic/index.js';
+import { deckProgress, vocabInfo } from '../../../logic/index.js';
 import type { StoreState } from '../data/useStore';
 import { deckHref, hrefOf, studyHref } from '../router';
 
@@ -81,6 +81,36 @@ export function DeckProgress({ deck, today, kpi, dates = false }: { deck: any; t
   );
 }
 
+/** Các lối vào phía trên danh sách: tạo học phần, kho từ, dịch đoạn văn. */
+function DecksTools({ state }: { state: StoreState }) {
+  const { words, low } = vocabInfo(state);
+  return (
+    <div className="decks-top">
+      <a className="btn btn-primary" href={hrefOf('deckNew')}>
+        Tạo học phần
+      </a>
+      <a className="btn" href={hrefOf('vocab')}>
+        Kho từ{words > 0 && <span className="tag" data-kind={low ? 'late' : undefined}>{words}</span>}
+      </a>
+      <a className="btn" href={hrefOf('translate')}>
+        Dịch đoạn văn
+      </a>
+    </div>
+  );
+}
+
+/** Deck "Thẻ yếu" do app tự tạo: nói rõ nó là gì. */
+export function WeakNote({ deck }: { deck: any }) {
+  if (deck.kind !== 'weak') return null;
+  return (
+    <p className="muted">
+      {(deck.cards || []).length
+        ? 'App tự gom những từ còn sai ở lần ôn +16. Qua hết vòng này thì từ nào đúng sẽ trở về học phần gốc.'
+        : 'Đang không có thẻ yếu nào. App tự thêm vào đây khi có từ còn sai ở lần ôn +16.'}
+    </p>
+  );
+}
+
 /** Màn Học phần (task 2.12b): mỗi deck một thẻ tiến độ, có nút Học và đường vào màn chi tiết. */
 export function Decks({ state, today }: { state: StoreState; today: string }) {
   const kpi: number = state.meta.settings?.kpi ?? 90;
@@ -89,18 +119,14 @@ export function Decks({ state, today }: { state: StoreState; today: string }) {
       <div className="card empty">
         <strong>Chưa có học phần nào</strong>
         <span>
-          <a href={hrefOf('deckNew')}>Tạo học phần đầu tiên</a> để bắt đầu.
+          <a href={hrefOf('deckNew')}>Tạo học phần đầu tiên</a>, hoặc <a href={hrefOf('vocab')}>nạp kho từ vựng</a> để app tự chia deck.
         </span>
       </div>
     );
   }
   return (
     <>
-    <div className="decks-top">
-      <a className="btn" href={hrefOf('deckNew')}>
-        Tạo học phần
-      </a>
-    </div>
+    <DecksTools state={state} />
     <ul className="decks">
       {state.decks.map((d: any) => {
         const tag = statusTag(deckProgress(d, today, kpi).status);
@@ -115,6 +141,7 @@ export function Decks({ state, today }: { state: StoreState; today: string }) {
               </a>
               <span className="muted">{(d.cards || []).length} thẻ</span>
             </div>
+            <WeakNote deck={d} />
             <DeckProgress deck={d} today={today} kpi={kpi} />
             <div className="deck-card-actions">
               <a className="btn btn-primary" href={studyHref(d.id)}>

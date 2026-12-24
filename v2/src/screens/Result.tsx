@@ -44,10 +44,10 @@ function stageLine(r: Finished, deck: any, today: string, kpi: number): { text: 
   return { text: `Chưa đạt KPI ${kpi}%: mốc giữ nguyên ở ${stageName(to)}. Làm lại bài đủ hôm nay vẫn được tính.`, tone: 'bad' };
 }
 
-type Props = { deck: any; state: StoreState; today: string; result: Finished; onAgain: () => void };
+type Props = { deck: any; state: StoreState; today: string; result: Finished; onAgain: () => void; /** Làm luôn bài Kiểm tra đủ bài. */ onTest: () => void };
 
 /** Màn Kết quả (task 2.11): điểm, đạt hay chưa, mốc đổi thế nào, danh sách câu sai, streak. Dùng cho cả Học và Viết. */
-export function Result({ deck, state, today, result, onAgain }: Props) {
+export function Result({ deck, state, today, result, onAgain, onTest }: Props) {
   const s = result.summary;
   const pct = Math.round(s.pct);
   const cards: any[] = deck.cards || [];
@@ -92,6 +92,21 @@ export function Result({ deck, state, today, result, onAgain }: Props) {
   } else if (result.recording && result.mode === 'test' && deck.name !== result.startName) {
     lines.push({ text: `Xong Ngày 1: học phần đổi tên thành ${deck.name}.`, tone: 'plain' });
   }
+
+  // Vừa xong vòng: thẻ còn sai đã sang deck "Thẻ yếu"; deck "Thẻ yếu" qua mốc +16 thì thẻ đã đúng về deck gốc.
+  if (result.recording && result.mode === 'test' && s.full && result.stageFrom === OFFSETS.length - 1) {
+    const ids = new Set((s.wrong || []).map((w: any) => w.cardId));
+    const weak = state.decks.find((d: any) => d.kind === 'weak');
+    const moved = deck.kind === 'weak' ? 0 : (weak?.cards || []).filter((c: any) => c.weakFrom === deck.id && ids.has(c.id)).length;
+    if (moved > 0) lines.push({ text: `${moved} thẻ còn sai đã sang học phần “${weak.name}”, mai ôn lại riêng.`, tone: 'plain' });
+    if (deck.kind === 'weak' && pct >= kpi) {
+      lines.push({ text: cards.length ? `Thẻ đã đúng trở về học phần gốc, còn ${cards.length} thẻ ở lại ôn tiếp.` : 'Hết thẻ yếu: mọi thẻ đã trở về học phần gốc.', tone: 'plain' });
+    }
+  }
+  // Học / Viết một deck đang chờ ôn chỉ là khởi động: phải Kiểm tra mới tính lượt.
+  const st: any = deckStatus(deck, today);
+  const testNext = result.recording && result.mode !== 'test' && !result.wasNew && st.kind === 'waiting' && deck.lastCompleted !== today;
+  if (testNext) lines.push({ text: 'Khởi động xong. Làm bài Kiểm tra để tính lượt hôm nay.', tone: 'plain' });
 
   const wrong: { cardId: string; dir: 'prod' | 'recog' }[] = result.mode === 'test' ? s.wrong || [] : [];
   const streakText =
@@ -141,7 +156,12 @@ export function Result({ deck, state, today, result, onAgain }: Props) {
       )}
 
       <div className="result-actions">
-        <a className="btn btn-primary btn-lg" href={hrefOf('today')} ref={homeRef} data-autofocus="">
+        {testNext && (
+          <button className="btn btn-primary btn-lg" type="button" onClick={onTest}>
+            Kiểm tra ngay
+          </button>
+        )}
+        <a className={testNext ? 'btn btn-lg' : 'btn btn-primary btn-lg'} href={hrefOf('today')} ref={homeRef} data-autofocus="">
           Về Hôm nay
         </a>
         <button className="btn btn-lg" type="button" onClick={onAgain}>

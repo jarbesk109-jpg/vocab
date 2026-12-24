@@ -1,7 +1,7 @@
 import { knownDir } from '../../../logic/index.js';
 import type { StoreState } from '../data/useStore';
 import { deckEditHref, hrefOf, studyHref } from '../router';
-import { DeckProgress } from './Decks';
+import { DeckProgress, WeakNote } from './Decks';
 
 type Dir = 'prod' | 'recog';
 
@@ -53,6 +53,7 @@ export function DeckDetail({ deckId, state, today }: { deckId: string; state: St
         </a>
       </div>
       <section className="card deck-card" aria-label="Tiến độ">
+        <WeakNote deck={deck} />
         <DeckProgress deck={deck} today={today} kpi={kpi} dates />
         <div className="deck-card-actions">
           <a className="btn btn-primary" href={studyHref(deck.id)}>
@@ -81,6 +82,7 @@ export function DeckDetail({ deckId, state, today }: { deckId: string; state: St
                     {c.term}
                   </strong>
                   <span className="muted">{c.def}</span>
+                  {c.weakFrom && <span className="card-from">từ {state.decks.find((d: any) => d.id === c.weakFrom)?.name ?? 'học phần đã xoá'}</span>}
                 </div>
                 <div className="card-dirs">
                   <DirChip card={c} dir="prod" />

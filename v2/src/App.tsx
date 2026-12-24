@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { computeStreak, streakEvents, studyDay } from '../../logic/index.js';
+import { computeStreak, streakEvents, studyDay, vocabInfo } from '../../logic/index.js';
 import { useSession } from './auth';
 import { Celebration } from './components/Celebration';
 import { FlameToast } from './components/Flame';
@@ -13,6 +13,8 @@ import { Learn } from './screens/Learn';
 import { Login } from './screens/Login';
 import { Settings, syncText } from './screens/Settings';
 import { Today } from './screens/Today';
+import { Translate } from './screens/Translate';
+import { Vocab } from './screens/Vocab';
 import { useTheme } from './theme';
 
 const NAV: { route: Route; label: string; icon: ReactNode }[] = [
@@ -58,6 +60,8 @@ const TITLES: Record<Route, string> = {
   settings: 'Cài đặt',
   import: 'Chuyển dữ liệu',
   study: 'Học',
+  vocab: 'Kho từ vựng',
+  translate: 'Dịch đoạn văn',
   fx: 'Xem thử hiệu ứng',
 };
 
@@ -144,6 +148,9 @@ function Shell({ userId, email }: { userId: string; email: string }) {
   const { store, state, status, online, boot, retry } = useStore(userId);
   const [fx, setFx] = useState<StreakFx | null>(null);
   const closeFx = useCallback(() => setFx(null), []);
+  /** Số thẻ đã học từ kho, khác null khi vừa học hết kho từ. */
+  const [vocabDone, setVocabDone] = useState<number | null>(null);
+  const closeVocabDone = useCallback(() => setVocabDone(null), []);
 
   // Mọi lệnh của app đi qua đây: so streak ngay TRƯỚC và ngay SAU lệnh (cùng một ngày học) để biết
   // có cần lửa bùng / màn chúc mừng không. Thay đổi tới từ máy khác (tải lại bản server) không đi qua đây
@@ -156,10 +163,15 @@ function Shell({ userId, email }: { userId: string; email: string }) {
         return computeStreak(m.activity || {}, m.streak?.freezeUsedDays ?? [], day);
       };
       const before = streakOf();
+      const vocabWasDone = vocabInfo(store.getState()).finished;
       const full = store.dispatch(cmd);
       const after = streakOf();
       const ev = streakEvents(before, after);
       if (ev.fire || ev.milestone) setFx({ id: Date.now(), count: after.count, milestone: ev.milestone, freezeEarned: ev.freezeEarned });
+      if (cmd.type === 'sessionDone' && !vocabWasDone && vocabInfo(store.getState()).finished) {
+        const learned = store.getState().decks.filter((d: any) => d.fromVocab);
+        setVocabDone(learned.reduce((n: number, d: any) => n + (d.cards || []).length, 0));
+      }
       return full;
     },
     [store],
@@ -211,7 +223,7 @@ function Shell({ userId, email }: { userId: string; email: string }) {
         <ul className="nav-list">
           {NAV.map((item) => (
             <li key={item.route}>
-              <a className="nav-link" href={hrefOf(item.route)} aria-current={hashRoute === item.route || (item.route === 'decks' && (hashRoute === 'deck' || hashRoute === 'deckNew' || hashRoute === 'deckEdit')) ? 'page' : undefined}>
+              <a className="nav-link" href={hrefOf(item.route)} aria-current={hashRoute === item.route || (item.route === 'decks' && (hashRoute === 'deck' || hashRoute === 'deckNew' || hashRoute === 'deckEdit' || hashRoute === 'vocab' || hashRoute === 'translate')) ? 'page' : undefined}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {item.icon}
                 </svg>
@@ -225,6 +237,9 @@ function Shell({ userId, email }: { userId: string; email: string }) {
       <SyncPill status={status} online={online} />
       {fx && !fx.milestone && <FlameToast key={fx.id} count={fx.count} freezeEarned={fx.freezeEarned} onDone={closeFx} />}
       {fx && fx.milestone && <Celebration key={fx.id} count={fx.count} freezeEarned={fx.freezeEarned} onClose={closeFx} />}
+      {vocabDone !== null && !fx?.milestone && (
+        <Celebration count={vocabDone} freezeEarned={false} onClose={closeVocabDone} title="từ trong kho đã học" text="Bạn đã học hết cả kho từ vựng. Nạp thêm từ mới khi nào sẵn sàng nhé." />
+      )}
       <main className="main">
         <div className="main-inner">
           {route === 'today' && (
@@ -260,6 +275,16 @@ function Shell({ userId, email }: { userId: string; email: string }) {
           {route === 'study' && (
             <Screen route="study" sub={state.decks.find((x: any) => x.id === studyDeckId)?.name}>
               <Learn key={studyDeckId} deckId={studyDeckId} state={state} store={store} dispatch={dispatch} today={studyDay(Date.now())} />
+            </Screen>
+          )}
+          {route === 'vocab' && (
+            <Screen route="vocab">
+              <Vocab state={state} send={send} />
+            </Screen>
+          )}
+          {route === 'translate' && (
+            <Screen route="translate">
+              <Translate state={state} />
             </Screen>
           )}
           {route === 'fx' && (

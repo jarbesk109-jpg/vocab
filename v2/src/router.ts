@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Các màn của app. Định tuyến bằng hash để chạy được trên GitHub Pages và nút Back đi đúng màn. */
-export type Route = 'today' | 'decks' | 'deck' | 'deckNew' | 'deckEdit' | 'settings' | 'import' | 'study' | 'fx';
+export type Route = 'today' | 'decks' | 'deck' | 'deckNew' | 'deckEdit' | 'settings' | 'import' | 'study' | 'vocab' | 'translate' | 'fx';
 
 const PATHS: Record<Route, string> = {
   today: '#/',
@@ -12,12 +12,33 @@ const PATHS: Record<Route, string> = {
   settings: '#/settings',
   import: '#/import',
   study: '#/study',
+  vocab: '#/vocab',
+  translate: '#/translate',
   fx: '#/fx',
 };
 
 /** Đường dẫn vào màn học của một deck: `#/study/<id>`. */
 export function studyHref(deckId: string): string {
   return `${PATHS.study}/${encodeURIComponent(deckId)}`;
+}
+
+/** Cách vào màn học: `go` = làm luôn bài mặc định của deck; `learn` = Học luôn; rỗng = màn thiết lập. */
+export type StudyStart = 'go' | 'learn' | '';
+
+/** Đường dẫn vào THẲNG phiên học, bỏ qua màn thiết lập: `#/study/<id>/go`. */
+export function startHref(deckId: string, start: 'go' | 'learn' = 'go'): string {
+  return `${studyHref(deckId)}/${start}`;
+}
+
+/** Cách vào ghi trong địa chỉ hiện tại. */
+export function readStudyStart(): StudyStart {
+  const m = window.location.hash.match(/^#\/?study\/[^/]+\/(go|learn)\/?$/);
+  return m ? (m[1] as StudyStart) : '';
+}
+
+/** Đã vào phiên: bỏ phần `/go` khỏi địa chỉ (không thêm lịch sử), để tải lại trang hay bấm Back không tự mở phiên mới. */
+export function clearStudyStart(): void {
+  if (readStudyStart()) window.history.replaceState(null, '', window.location.hash.replace(/\/(go|learn)\/?$/, ''));
 }
 
 /** Đường dẫn vào màn chi tiết của một deck: `#/decks/<id>`. */
@@ -45,7 +66,9 @@ function parse(hash: string): Route | null {
   if (path === 'settings') return 'settings';
   if (path === 'import') return 'import';
   if (path === 'fx') return 'fx';
-  if (/^study\/[^/]+$/.test(path)) return 'study';
+  if (path === 'vocab') return 'vocab';
+  if (path === 'translate') return 'translate';
+  if (/^study\/[^/]+(\/(go|learn))?$/.test(path)) return 'study';
   return null;
 }
 
@@ -97,7 +120,7 @@ export function useRoute(): Route {
 }
 
 function paramSnapshot(): string {
-  const m = window.location.hash.match(/^#\/?(?:study|decks)\/([^/]+)(?:\/edit)?\/?$/);
+  const m = window.location.hash.match(/^#\/?(?:study|decks)\/([^/]+)(?:\/(?:edit|go|learn))?\/?$/);
   if (!m) return '';
   try {
     return decodeURIComponent(m[1]);

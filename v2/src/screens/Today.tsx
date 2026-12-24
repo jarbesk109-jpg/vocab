@@ -1,8 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
-import { FREEZE_EVERY, FREEZE_MAX, computeStreak, paceInfo, planToday } from '../../../logic/index.js';
-import { Flame } from '../components/Flame';
+import { useEffect, useMemo } from 'react';
+import { computeStreak, learnedToday, needsRelearn, paceInfo, planForDay, vocabInfo, wantsVocabDraw } from '../../../logic/index.js';
+import { StreakCard } from '../components/StreakCard';
 import type { StoreState } from '../data/useStore';
-import { hrefOf, studyHref } from '../router';
+import { hrefOf, startHref, studyHref } from '../router';
 
 /** Phiên học dang dở, lưu theo máy (màn Học ở task 2.10 ghi vào đây): `{ deckId, mode, state }`. */
 export const SESSION_KEY = 'recall.session.v1';
@@ -18,12 +18,13 @@ function readResume(): { deckId: string } | null {
   }
 }
 
-/** Nhãn ngắn của một deck trong danh sách: HỌC MỚI / HỌC TIẾP / ÔN +N, kèm "trễ Nd". */
-function tagOf(status: any): { text: string; kind: 'new' | 'rev' | 'late' } {
+/** Nhãn ngắn của một deck trong danh sách: HỌC MỚI / HỌC TIẾP / ÔN +N, kèm "trễ Nd" (`calm`: giấu số ngày trễ). */
+function tagOf(status: any, calm: boolean): { text: string; kind: 'new' | 'rev' | 'late' } {
   if (status.kind === 'stock') return { text: 'HỌC MỚI', kind: 'new' };
-  const late = status.late ? ` · trễ ${status.late}d` : '';
-  if (status.stage === 0) return { text: 'HỌC TIẾP' + late, kind: status.late ? 'late' : 'new' };
-  return { text: `ÔN +${status.stage}${late}`, kind: status.late ? 'late' : 'rev' };
+  const isLate = status.late > 0 && !calm;
+  const late = isLate ? ` · trễ ${status.late}d` : '';
+  if (status.stage === 0) return { text: 'HỌC TIẾP' + late, kind: isLate ? 'late' : 'new' };
+  return { text: `ÔN +${status.stage}${late}`, kind: isLate ? 'late' : 'rev' };
 }
 
 /** Deck mới (kể cả học dở) đi qua Học; deck ôn đi qua Kiểm tra đủ thẻ × 2 chiều (mục 3.3). */
@@ -46,7 +47,7 @@ function workText(item: Item, today: string): string {
   return left < n ? `Học · còn ${left}/${n} thẻ` : `Học · ${n} thẻ`;
 }
 
-function gateText(gate: { reason: string; lateCount: number }): string | null {
+function gateText(gate: { reason: string; lateCount: number }, words: number): string | null {
   switch (gate.reason) {
     case 'late':
       return `Deck mới tạm dừng: còn ${gate.lateCount} deck trễ.`;
@@ -57,9 +58,9 @@ function gateText(gate: { reason: string; lateCount: number }): string | null {
     case 'doneNew':
       return 'Hôm nay đã học 1 deck mới.';
     case 'emptyStock':
-      return 'Kho deck mới đã hết, tạo deck mới để mai có từ học.';
+      return words ? `Tới lượt học mới thì app tự rút 15 từ trong kho (còn ${words} từ).` : 'Kho deck mới đã hết, tạo deck mới để mai có từ học.';
     default:
-      return null; // 'full', 'onTrack': không cần giải thích
+      return null; // 'full', 'onTrack', 'comeback': không cần giải thích
   }
 }
 
@@ -71,8 +72,8 @@ function paceText(p: { pace: number | null; everyDays: number | null; everyDaysP
   return `Nhịp hiện tại ${vn(p.pace)} lượt/ngày → ${now}. Làm thêm 1 lượt/ngày → ${p.everyDaysPlus1} ngày một lần.`;
 }
 
-function Tag({ status }: { status: any }) {
-  const t = tagOf(status);
+function Tag({ status, calm = false }: { status: any; calm?: boolean }) {
+  const t = tagOf(status, calm);
   return (
     <span className="tag" data-kind={t.kind}>
       {t.text}
@@ -80,15 +81,15 @@ function Tag({ status }: { status: any }) {
   );
 }
 
-/** Một dòng deck còn phải làm (hoặc "học thêm"). Cả dòng là một đường dẫn vào màn học. */
-function DeckRow({ item, today, action }: { item: Item; today: string; action: string }) {
+/** Một dòng deck còn phải làm (hoặc "học thêm"). Cả dòng là một đường dẫn: `direct` thì vào thẳng bài, không thì qua màn thiết lập. */
+function DeckRow({ item, today, action, calm = false, direct = false }: { item: Item; today: string; action: string; calm?: boolean; direct?: boolean }) {
   return (
     <li>
-      <a className="today-row" href={studyHref(item.set.id)}>
+      <a className="today-row" href={direct ? startHref(item.set.id) : studyHref(item.set.id)}>
         <span className="today-row-main">
           <span className="today-row-title">
             <span className="deck-name">{item.set.name}</span>
-            <Tag status={item.status} />
+            <Tag status={item.status} calm={calm} />
           </span>
           <span className="muted">{workText(item, today)}</span>
         </span>
@@ -98,7 +99,7 @@ function DeckRow({ item, today, action }: { item: Item; today: string; action: s
   );
 }
 
-function Fold({ title, items, today }: { title: string; items: Item[]; today: string }) {
+function Fold({ title, items, today, calm }: { title: string; items: Item[]; today: string; calm: boolean }) {
   if (!items.length) return null;
   return (
     <details className="card fold">
@@ -107,7 +108,7 @@ function Fold({ title, items, today }: { title: string; items: Item[]; today: st
       </summary>
       <ul className="today-list">
         {items.map((x) => (
-          <DeckRow key={x.set.id} item={x} today={today} action="Học thêm" />
+          <DeckRow key={x.set.id} item={x} today={today} action="Học thêm" calm={calm} />
         ))}
       </ul>
     </details>
@@ -118,53 +119,41 @@ function Fold({ title, items, today }: { title: string; items: Item[]; today: st
 type TodayProps = { state: StoreState; today: string; send: (cmd: Record<string, unknown>) => unknown };
 
 export function Today({ state, today, send }: TodayProps) {
-  const plan = useMemo(() => planToday(state.decks, today), [state.decks, today]);
-  const streak = useMemo(
-    () => computeStreak(state.meta.activity || {}, state.meta.streak?.freezeUsedDays ?? [], today),
-    [state.meta, today],
-  );
+  const activity = state.meta.activity;
+  const plan = useMemo(() => planForDay(state.decks, activity, today), [state.decks, activity, today]);
+  const calm = plan.comeback !== null;
   const pace = useMemo(() => paceInfo(state.meta.activity || {}, today), [state.meta, today]);
 
   // Hôm nay: tối đa 3 ôn + 1 mới (hoặc 4 ôn). Deck đáng làm nhất đứng đầu và có nút chính.
   const todo: Item[] = [...plan.reviews, ...(plan.fresh ? [plan.fresh] : [])];
   const [primary, ...rest] = todo;
+  // Deck trễ quá lâu: mời Học lại trước. Đã học lại xong hôm nay thì thôi, Kiểm tra luôn.
+  const relearn = !!primary && needsRelearn(primary.status) && !learnedToday(primary.set, today);
   const done: Item[] = plan.done;
 
   const resume = readResume();
   const resumeDeck = resume ? state.decks.find((d: any) => d.id === resume.deckId) : null;
 
-  const freezeUsedToday = (state.meta.streak?.freezeUsedDays ?? []).includes(today);
-  let statusLine: ReactNode;
-  if (streak.status === 'safe') statusLine = 'Hôm nay đã tính.';
-  else if (streak.status === 'pending') statusLine = `Còn thiếu ${streak.needUnits} lượt để tính hôm nay.`;
-  else if (freezeUsedToday && streak.freezes > 0) statusLine = `Đã dùng băng: cần ${streak.needUnits} lượt hôm nay.`;
-  else statusLine = `Streak đang nguy: hôm qua lỡ. Hôm nay còn thiếu ${streak.needUnits} lượt (thiếu deck thì 20 câu thay 1 lượt).`;
+  const vocab = vocabInfo(state);
+  const gate = gateText(plan.gate, vocab.words);
 
-  const gate = gateText(plan.gate);
-  const canFreeze = streak.status === 'atRisk' && streak.freezes > 0 && !freezeUsedToday;
-  const toNext = FREEZE_EVERY - (streak.count % FREEZE_EVERY);
-  const freezeLine =
-    streak.freezes >= FREEZE_MAX
-      ? `Đang giữ ${streak.freezes} băng giữ lửa (tối đa ${FREEZE_MAX}).`
-      : `Chưa có băng giữ lửa · còn ${toNext} ngày liên tiếp nữa thì nhận băng.`;
+  // Hết deck mới mà hôm nay tới lượt học mới: tự rút một deck từ kho từ. Lệnh tự kiểm tra lại điều kiện
+  // khi áp lên bản của máy chủ, nên hai máy cùng mở app cũng chỉ ra một deck.
+  const draw = useMemo(() => wantsVocabDraw(state, today), [state, today]);
+  useEffect(() => {
+    if (draw) send({ type: 'vocabDraw', seed: crypto.getRandomValues(new Uint32Array(1))[0] });
+  }, [draw]);
 
   return (
     <div className="today">
-      <section className="card streak" data-status={streak.status} aria-label="Streak">
-        <Flame lit={streak.status === 'safe'} />
-        <div className="streak-body">
-          <p className="streak-count">
-            <strong>{streak.count}</strong> ngày liên tiếp
-          </p>
-          <p className="streak-status">{statusLine}</p>
-          <p className="streak-freeze">{freezeLine}</p>
-          {canFreeze && (
-            <button className="btn streak-use" type="button" onClick={() => send({ type: 'useFreeze' })}>
-              Dùng băng
-            </button>
-          )}
-        </div>
-      </section>
+      {plan.comeback && !done.length && (
+        <section className="card comeback" aria-label="Chào mừng quay lại">
+          <strong>Chào mừng quay lại!</strong>
+          <span>{primary ? 'Hôm nay chỉ cần 1 bài nhẹ này thôi, phần còn lại cứ để từ từ.' : 'Hôm nay cứ nhẹ nhàng thôi, phần còn lại để từ từ.'}</span>
+        </section>
+      )}
+
+      <StreakCard state={state} today={today} comeback={calm} send={send} />
 
       {resumeDeck && (
         <a className="card resume" href={studyHref(resumeDeck.id)}>
@@ -186,12 +175,26 @@ export function Today({ state, today, send }: TodayProps) {
       ) : primary ? (
         <section className="card primary" aria-label="Việc đầu tiên hôm nay">
           <div className="primary-head">
-            <Tag status={primary.status} />
+            <Tag status={primary.status} calm={calm} />
             <h2 className="primary-name">{primary.set.name}</h2>
-            <p className="muted">{workText(primary, today)}</p>
+            <p className="muted">{relearn ? `${(primary.set.cards || []).length} thẻ · lâu rồi chưa gặp, học lại một lượt rồi hãy Kiểm tra` : workText(primary, today)}</p>
           </div>
-          <a className="btn btn-primary btn-lg" href={studyHref(primary.set.id)}>
-            Bắt đầu
+          {relearn ? (
+            <div className="primary-actions">
+              <a className="btn btn-primary btn-lg" href={startHref(primary.set.id, 'learn')}>
+                Học lại trước
+              </a>
+              <a className="btn btn-lg" href={startHref(primary.set.id)}>
+                Kiểm tra luôn
+              </a>
+            </div>
+          ) : (
+            <a className="btn btn-primary btn-lg" href={startHref(primary.set.id)}>
+              Bắt đầu
+            </a>
+          )}
+          <a className="primary-setup" href={studyHref(primary.set.id)}>
+            Đổi kiểu bài
           </a>
         </section>
       ) : (
@@ -209,7 +212,7 @@ export function Today({ state, today, send }: TodayProps) {
         <section className="card today-card" aria-label="Các deck còn lại của hôm nay">
           <ul className="today-list">
             {rest.map((x) => (
-              <DeckRow key={x.set.id} item={x} today={today} action="Bắt đầu" />
+              <DeckRow key={x.set.id} item={x} today={today} action="Bắt đầu" calm={calm} direct />
             ))}
             {done.map((x) => (
               <li key={x.set.id}>
@@ -233,12 +236,17 @@ export function Today({ state, today, send }: TodayProps) {
       {state.decks.length > 0 && (
         <div className="today-notes">
           {gate && <p>{gate}</p>}
-          <p>{paceText(pace)}</p>
+          {!calm && <p>{paceText(pace)}</p>}
+          {vocab.low && (
+            <p>
+              Sắp hết kho từ: còn {vocab.words} từ. <a href={hrefOf('vocab')}>Nạp thêm</a>
+            </p>
+          )}
         </div>
       )}
 
-      <Fold title="Đang chờ thêm" items={plan.more} today={today} />
-      <Fold title="Kho deck mới" items={plan.stock} today={today} />
+      <Fold title="Đang chờ thêm" items={plan.more} today={today} calm={calm} />
+      <Fold title="Kho deck mới" items={plan.stock} today={today} calm={calm} />
     </div>
   );
 }

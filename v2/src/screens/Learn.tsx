@@ -15,7 +15,7 @@ import { AnswerInput, ChoiceList, TrueFalse } from '../components/AnswerInput';
 import { ProgressBar } from '../components/ProgressBar';
 import { QuestionCard } from '../components/QuestionCard';
 import type { Store, StoreState } from '../data/useStore';
-import { hrefOf } from '../router';
+import { clearStudyStart, hrefOf, readStudyStart } from '../router';
 import { Result, type Finished } from './Result';
 import { TestSetup, practiceCount, readTestPrefs, writeTestPrefs, type TestPrefs } from './TestSetup';
 import { SESSION_KEY } from './Today';
@@ -72,14 +72,63 @@ function writePrefs(p: Prefs): void {
   }
 }
 
+/** Deck đã qua Ngày 1 (đang ôn, đã hẹn ngày, đã xong vòng) mặc định Kiểm tra; deck mới mặc định Học. */
+const isReviewing = (status: any) => status.kind !== 'stock' && !(status.kind === 'waiting' && status.stage === 0);
+
+/** Cỡ mẻ đã nhớ chỉ dùng khi nhỏ hơn số thẻ của deck; không thì học tất cả. */
+const batchFor = (p: Prefs, n: number) => (p.batch < n && BATCHES.includes(p.batch) ? p.batch : 0);
+
+/** Dựng một phiên mới. */
+function newSession(deck: any, today: string, store: Store, mode: Mode, p: Prefs, tp: TestPrefs): Saved {
+  const cards: any[] = deck.cards || [];
+  const deckId: string = deck.id;
+  const seed = Date.now() >>> 0;
+  const st =
+    mode === 'learn'
+      ? startLearn(cards, { deckId, dir: p.dir, mcq: p.mcq, write: p.write, batch: p.batch }, today, seed)
+      : mode === 'write'
+        ? startWrite(cards, { deckId, dir: p.dir }, seed)
+        : startTest(cards, { deckId, full: tp.full, count: practiceCount(tp, cards.length), answerIn: tp.answerIn, typeProd: tp.typeProd, typeRecog: tp.typeRecog }, seed);
+  const status: any = deckStatus(deck, today);
+  return {
+    deckId,
+    mode,
+    state: st,
+    recording: store.startSession().recording,
+    startName: deck.name,
+    wasNew: status.kind === 'stock' || status.stage === 0,
+    stageFrom: deck.stageIdx || 0,
+    doneBefore: deck.lastCompleted ?? null,
+    kindAt: status.kind,
+  };
+}
+
+/** Vào từ nút "Bắt đầu" ở Hôm nay (`/go`) hoặc "Học lại trước" (`/learn`): có phiên dở phù hợp thì làm tiếp, không thì mở luôn phiên mới. */
+function firstSession(deck: any, deckId: string, today: string, store: Store): Saved | null {
+  const old = readSaved(deckId);
+  const start = readStudyStart();
+  if (!deck || !(deck.cards || []).length || !start) return old;
+  if (old && (start === 'go' || old.mode === 'learn')) return old;
+  const mode: Mode = start === 'learn' || !isReviewing(deckStatus(deck, today)) ? 'learn' : 'test';
+  const prefs = readPrefs();
+  return newSession(deck, today, store, mode, { ...prefs, batch: batchFor(prefs, deck.cards.length) }, readTestPrefs());
+}
+
 type Props = { deckId: string; state: StoreState; store: Store; dispatch: (cmd: Record<string, unknown>) => unknown; today: string };
 
 /** Màn Học, Viết và Kiểm tra (task 2.10, 2.11): thiết lập → phiên → kết quả, tất cả trong `#/study/<id>`. */
 export function Learn({ deckId, state, store, dispatch, today }: Props) {
   const deck: any = state.decks.find((d: any) => d.id === deckId);
-  const [saved, setSavedState] = useState<Saved | null>(() => readSaved(deckId));
+  const [saved, setSavedState] = useState<Saved | null>(() => firstSession(deck, deckId, today, store));
   const [result, setResult] = useState<Finished | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Phiên mở thẳng từ Hôm nay: lưu lại như mọi phiên khác, rồi bỏ `/go` khỏi địa chỉ.
+  useEffect(() => {
+    if (!readStudyStart()) return;
+    if (saved) writeSaved(saved);
+    clearStudyStart();
+  }, []);
 
   const setSaved = (s: Saved | null) => {
     writeSaved(s);
@@ -96,7 +145,6 @@ export function Learn({ deckId, state, store, dispatch, today }: Props) {
       </div>
     );
   }
-  const cards: any[] = deck.cards || [];
 
   if (result) {
     return (
@@ -105,6 +153,11 @@ export function Learn({ deckId, state, store, dispatch, today }: Props) {
         state={state}
         today={today}
         result={result}
+        onTest={() => {
+          setResult(null);
+          const prefs = readPrefs();
+          setSaved(newSession(deck, today, store, 'test', prefs, readTestPrefs()));
+        }}
         onAgain={() => {
           setResult(null);
           setNotice(null);
@@ -150,26 +203,8 @@ export function Learn({ deckId, state, store, dispatch, today }: Props) {
       today={today}
       notice={notice}
       onStart={(mode, p, tp) => {
-        const seed = Date.now() >>> 0;
-        const st =
-          mode === 'learn'
-            ? startLearn(cards, { deckId, dir: p.dir, mcq: p.mcq, write: p.write, batch: p.batch }, today, seed)
-            : mode === 'write'
-              ? startWrite(cards, { deckId, dir: p.dir }, seed)
-              : startTest(cards, { deckId, full: tp.full, count: practiceCount(tp, cards.length), answerIn: tp.answerIn, typeProd: tp.typeProd, typeRecog: tp.typeRecog }, seed);
-        const status: any = deckStatus(deck, today);
         setNotice(null);
-        setSaved({
-          deckId,
-          mode,
-          state: st,
-          recording: store.startSession().recording,
-          startName: deck.name,
-          wasNew: status.kind === 'stock' || status.stage === 0,
-          stageFrom: deck.stageIdx || 0,
-          doneBefore: deck.lastCompleted ?? null,
-          kindAt: status.kind,
-        });
+        setSaved(newSession(deck, today, store, mode, p, tp));
       }}
     />
   );
@@ -185,8 +220,7 @@ function Setup({ deck, today, notice, onStart }: SetupProps) {
   const n = (deck.cards || []).length;
   const sizes = BATCHES.filter((b) => b < n);
   const status: any = deckStatus(deck, today);
-  // Deck đã qua Ngày 1 (đang ôn, đã hẹn ngày, đã xong vòng) mặc định Kiểm tra; deck mới mặc định Học. Lúc nào cũng đổi được.
-  const reviewing = status.kind !== 'stock' && !(status.kind === 'waiting' && status.stage === 0);
+  const reviewing = isReviewing(status); // chỉ là chế độ mặc định, lúc nào cũng đổi được
   const [mode, setMode] = useState<Mode>(reviewing ? 'test' : 'learn');
   const setTest = (patch: Partial<TestPrefs>) => {
     const next = { ...test, ...patch };
@@ -216,7 +250,7 @@ function Setup({ deck, today, notice, onStart }: SetupProps) {
     );
   }
 
-  const batch = sizes.includes(prefs.batch) ? prefs.batch : 0;
+  const batch = batchFor(prefs, n);
   const count = mode === 'learn' && batch ? batch : n;
   const steps = [prefs.mcq && 'trắc nghiệm', prefs.write && 'tự luận'].filter(Boolean).join(' rồi ');
 
@@ -503,7 +537,7 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
   const label = sess.kind === 'learn' ? `${summary.mastered}/${summary.total}` : `${Math.min(sess.i + (hold ? 0 : 1), summary.total)}/${summary.total}`;
 
   return (
-    <div className="study study-play">
+    <div className="study study-play" data-type={q.type}>
       <div className="study-bar">
         <a className="study-exit" href={hrefOf('today')} aria-label="Thoát về Hôm nay (phiên được giữ lại)">
           ← Thoát
