@@ -413,9 +413,12 @@ export function createStore({ backend, storage, newId, today, isOnline = () => t
     /** Gửi mọi lệnh đang chờ. Gọi chồng lên nhau thì chỉ chạy một lượt. */
     flush() {
       if (!flushing) {
-        flushing = runFlush().finally(() => {
-          flushing = null;
-        });
+        flushing = runFlush()
+          .finally(() => {
+            flushing = null;
+          })
+          // Lệnh phát ra sau khi vòng gửi đã xong mà lượt này chưa dọn: gửi tiếp ngay, không đợi nhịp 30 giây.
+          .then((res) => (res.ok && outbox.length ? this.flush() : res));
       }
       return flushing;
     },
