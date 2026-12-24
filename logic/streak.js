@@ -167,3 +167,24 @@ export function streakEvents(before, after) {
     freezeEarned: increased && after.freezes > before.freezes,
   };
 }
+
+/**
+ * Tuần (thứ hai → chủ nhật) chứa `today`, cho dải 7 ngày ở thẻ streak. `met`: ngày đó đủ 1 lượt.
+ * @param {Record<string, any> | undefined} activity
+ * @param {string} today
+ * @returns {{ day: string, met: boolean, when: 'past' | 'today' | 'future' }[]}
+ */
+export function streakWeek(activity, today) {
+  const dow = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7; // thứ hai = 0
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(today, i - dow);
+    return { day, met: dayUnits(activity && activity[day], 1) >= 1, when: day < today ? 'past' : day === today ? 'today' : 'future' };
+  });
+}
+
+/** Mốc chúc mừng kế tiếp sau `count` ngày: 10, 50, 100, rồi mỗi 100. */
+export function nextMilestone(count) {
+  if (count < 10) return 10;
+  if (count < 50) return 50;
+  return (Math.floor(count / 100) + 1) * 100;
+}
