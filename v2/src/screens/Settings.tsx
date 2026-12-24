@@ -117,7 +117,7 @@ function Account({ email, pending }: { email: string; pending: number }) {
 
 /** Tải toàn bộ dữ liệu đang có về máy, dạng JSON của v1 (nhập lại được ở màn Chuyển dữ liệu). */
 function downloadBackup(state: StoreState): void {
-  const json = JSON.stringify(toV1(state.meta, state.decks));
+  const json = JSON.stringify(toV1(state.meta, state.decks, state.vocab));
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;

@@ -123,15 +123,17 @@ const V2_KEYS = ['schemaVersion', 'deckOrder', 'applied'];
  * Dữ liệu v1 → v2 (PLAN.md mục 3.9). Không sửa đầu vào, không sao chép sâu:
  * `decks` là chính các phần tử `sets` (nguyên vẹn, kể cả trường lạ và `_prevStreak`).
  * @param {any} v1 dữ liệu dạng v1 (đã qua `normalize`)
- * @returns {{ meta: any, decks: any[] }}
+ * @returns {{ meta: any, decks: any[], vocab?: any[] }}
  */
 export function toV2(v1) {
-  const { sets, ...rest } = v1;
+  const { sets, vocab, ...rest } = v1;
   const decks = [...(sets || [])];
-  return {
+  const out = {
     meta: { ...rest, schemaVersion: 2, deckOrder: decks.map((d) => d.id), applied: [] },
     decks,
   };
+  // kho từ (Phase 3) chỉ có trong bản sao do v2 tải ra; v1 không có thì không thêm trường
+  return Array.isArray(vocab) ? { ...out, vocab } : out;
 }
 
 /**
@@ -140,9 +142,10 @@ export function toV2(v1) {
  * id trong `deckOrder` mà không có deck thì bỏ qua. Không sửa đầu vào.
  * @param {any} meta
  * @param {any[]} decks các deck CHƯA xoá
+ * @param {any[]} [vocab] kho từ vựng (Phase 3); rỗng thì không ghi trường `vocab`
  * @returns {any} dữ liệu dạng v1
  */
-export function toV1(meta, decks) {
+export function toV1(meta, decks, vocab) {
   const out = { ...meta };
   for (const k of V2_KEYS) delete out[k];
   const order = Array.isArray(meta.deckOrder) ? meta.deckOrder : [];
@@ -157,6 +160,7 @@ export function toV1(meta, decks) {
   }
   for (const d of decks) if (byId.get(d.id) === d) sets.push(d);
   out.sets = sets;
+  if (vocab && vocab.length) out.vocab = vocab;
   return out;
 }
 

@@ -7,6 +7,7 @@ import { renameOnDay1 } from './decks.js';
 import { emptyState, toV1, toV2 } from './migrate.js';
 import { OFFSETS, applySessionResult, availableUnits } from './schedule.js';
 import { creditSession, recordAnswer, useFreeze } from './streak.js';
+import { VOCAB_ROW_ID, addWords, drawVocab } from './vocab.js';
 import { splitWeak } from './weak.js';
 
 /** Khoá localStorage của hàng chờ gửi. */
@@ -107,10 +108,13 @@ function upsertDeck(state, cmd) {
  * - `deckUpsert`  { deck }                             tạo deck, sửa tên / thẻ, hoặc khôi phục deck đã xoá
  * - `deckDelete`  { deckId }                           xoá mềm
  * - `settings`    { patch }
+ * - `vocabAdd`    { words: [{ term, def }] }           nạp thêm từ vào kho
+ * - `vocabClear`  {}                                   xoá sạch kho từ (không đụng deck)
+ * - `vocabDraw`   { seed }                             rút một deck mới từ kho (tự kiểm tra điều kiện)
  *
- * @param {{ meta: any, decks: any[], deleted?: any[] }} state
+ * @param {{ meta: any, decks: any[], deleted?: any[], vocab?: any[] }} state
  * @param {any} cmd
- * @returns {{ meta: any, decks: any[], deleted?: any[] }}
+ * @returns {{ meta: any, decks: any[], deleted?: any[], vocab?: any[] }}
  */
 export function applyCommand(state, cmd) {
   const day = cmd.day;
@@ -156,6 +160,12 @@ export function applyCommand(state, cmd) {
     }
     case 'settings':
       return { ...state, meta: { ...meta, settings: { ...meta.settings, ...cmd.patch } } };
+    case 'vocabAdd':
+      return { ...state, vocab: addWords(state.vocab, cmd.words) };
+    case 'vocabClear':
+      return { ...state, vocab: [] };
+    case 'vocabDraw':
+      return drawVocab(state, cmd);
     case 'deckUpsert':
       return upsertDeck(state, cmd);
     case 'deckDelete': {
@@ -193,11 +203,13 @@ function emptyMeta() {
 /**
  * Bản server → state cho `applyCommand`: deck chưa xoá xếp theo `meta.deckOrder`
  * (deck ngoài danh sách xếp cuối), deck đã xoá mềm nằm riêng trong `deleted`.
- * @returns {{ meta: any, decks: any[], deleted: any[] }}
+ * Kho từ vựng là một dòng riêng (`VOCAB_ROW_ID`), không phải deck.
+ * @returns {{ meta: any, decks: any[], deleted: any[], vocab: any[] }}
  */
 export function serverToState(server) {
   const meta = server.meta || emptyMeta();
-  const rows = server.decks || [];
+  const store = (server.decks || []).find((r) => r.id === VOCAB_ROW_ID);
+  const rows = (server.decks || []).filter((r) => r.id !== VOCAB_ROW_ID);
   const active = new Map(rows.filter((r) => !r.deleted).map((r) => [r.id, r.data]));
   const decks = [];
   for (const id of meta.deckOrder || []) {
@@ -207,7 +219,7 @@ export function serverToState(server) {
     }
   }
   for (const d of active.values()) decks.push(d);
-  return { meta, decks, deleted: rows.filter((r) => r.deleted).map((r) => r.data) };
+  return { meta, decks, deleted: rows.filter((r) => r.deleted).map((r) => r.data), vocab: store?.data?.words || [] };
 }
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -229,6 +241,11 @@ export function diffRows(server, state) {
     const r = byId.get(d.id);
     // deck tạo rồi xoá ngay, server chưa từng có: không có gì để gửi
     if (r && (!r.deleted || !same(r.data, d))) rows.push({ id: d.id, data: d, rev: r.rev, deleted: true });
+  }
+  const store = byId.get(VOCAB_ROW_ID);
+  const vocab = state.vocab || [];
+  if (store ? !same(store.data.words || [], vocab) : vocab.length) {
+    rows.push({ id: VOCAB_ROW_ID, data: { id: VOCAB_ROW_ID, kind: 'vocab', words: vocab }, rev: store ? store.rev : 0, deleted: false });
   }
   return rows;
 }
@@ -406,7 +423,8 @@ export function createStore({ backend, storage, newId, today, isOnline = () => t
      * Thay thế TOÀN BỘ dữ liệu (nhập dữ liệu, xoá sạch). Cần mạng.
      * Tài khoản đã có dữ liệu: ghi một bản sao (dạng v1, gồm cả lệnh đang chờ) trước; ghi không được thì dừng.
      * Deck cũ không có trong dữ liệu mới thành xoá mềm. Lệnh đang chờ bị bỏ cùng dữ liệu cũ.
-     * @param {{ meta: any, decks: any[] }} data
+     * Dữ liệu mới không nói gì về kho từ vựng (bản v1) thì GIỮ kho đang có.
+     * @param {{ meta: any, decks: any[], vocab?: any[] }} data
      * @param {string} reason 'before-import' | 'before-reset'
      * @returns {Promise<{ ok: true } | { ok: false, error: 'network' | 'snapshot' | 'conflict' }>}
      */
@@ -418,17 +436,17 @@ export function createStore({ backend, storage, newId, today, isOnline = () => t
         return fail('network');
       }
       view = null;
+      const cur = getState();
       if (server.metaRev > 0) {
-        const cur = getState();
         try {
-          await backend.snapshot(reason, toV1(cur.meta, cur.decks));
+          await backend.snapshot(reason, toV1(cur.meta, cur.decks, cur.vocab));
         } catch {
           return fail('snapshot');
         }
       }
       const keep = new Set(data.decks.map((d) => d.id));
       const meta = { ...data.meta, deckOrder: data.decks.map((d) => d.id), applied: [] };
-      const target = { meta, decks: data.decks, deleted: server.decks.filter((r) => !keep.has(r.id)).map((r) => r.data) };
+      const target = { meta, decks: data.decks, deleted: server.decks.filter((r) => r.id !== VOCAB_ROW_ID && !keep.has(r.id)).map((r) => r.data), vocab: data.vocab ?? cur.vocab };
       const rows = diffRows(server, target);
       try {
         await backend.save(meta, server.metaRev, rows);

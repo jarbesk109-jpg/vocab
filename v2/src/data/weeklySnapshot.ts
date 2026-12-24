@@ -17,7 +17,7 @@ export async function weeklySnapshot(store: Store, now = Date.now()): Promise<'w
     const latest = await supabaseBackend.latestSnapshotAt();
     if (latest && now - Date.parse(latest) < WEEK_MS) return 'fresh';
     const s = store.getState();
-    await supabaseBackend.snapshot('weekly', toV1(s.meta, s.decks));
+    await supabaseBackend.snapshot('weekly', toV1(s.meta, s.decks, s.vocab));
     await supabaseBackend.pruneWeeklySnapshots(WEEKLY_KEEP);
     return 'written';
   } catch {
