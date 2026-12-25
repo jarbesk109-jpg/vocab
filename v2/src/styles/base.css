@@ -1629,6 +1629,23 @@ kbd {
   }
 }
 
+/* Màn hình thấp (dưới 640px): thu thẻ câu hỏi và lựa chọn để nút Tiếp không bị đẩy ra ngoài */
+@media (max-width: 44.99em) and (max-height: 39.99em) {
+  .study-play:not([data-type='write']) .study-q {
+    grid-template-rows: minmax(6rem, 1fr) auto auto;
+  }
+  .study-play:not([data-type='write']) .qcard {
+    padding-block: var(--space-2);
+  }
+  .study-play:not([data-type='write']) .q-prompt {
+    padding-bottom: var(--space-2);
+    font-size: 1.5rem;
+  }
+  .study-play .option {
+    min-height: var(--tap);
+  }
+}
+
 /* ---------- Kho từ, Dịch đoạn văn ---------- */
 
 .vocab,
