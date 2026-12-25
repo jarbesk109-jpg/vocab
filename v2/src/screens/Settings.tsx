@@ -4,6 +4,7 @@ import { setMuted, useMuted } from '../audio';
 import { authErrorText } from '../auth';
 import type { StoreState, StoreStatus } from '../data/useStore';
 import { isInstalled, useInstall } from '../install';
+import { setKeyboard, useIsPhone, useKeyboard } from '../keyboard';
 import { hrefOf } from '../router';
 import { supabase } from '../supabase';
 import { useTheme, type ThemeChoice } from '../theme';
@@ -164,6 +165,8 @@ function Install() {
 export function Settings({ email, state, status, online, send }: Props) {
   const [theme, setTheme] = useTheme();
   const muted = useMuted();
+  const phone = useIsPhone();
+  const appKeys = useKeyboard() === 'app';
   const sum = summarize(toV1(state.meta, state.decks));
   const sync = syncText(status, online);
   const deleted: any[] = state.deleted || [];
@@ -188,6 +191,21 @@ export function Settings({ email, state, status, online, send }: Props) {
           </label>
         </div>
       </div>
+
+      {phone && (
+        <div className="card">
+          <div className="field">
+            <span className="field-label">Bàn phím</span>
+            <label className="choice">
+              <input type="checkbox" checked={appKeys} onChange={(e) => setKeyboard(e.target.checked ? 'app' : 'system')} />
+              <span>
+                <span>Dùng bàn phím của Recall khi gõ đáp án</span>
+                <span className="muted">Khỏi đổi qua lại Anh / Việt, không Telex, không gợi ý từ. Nhớ theo máy này.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <fieldset className="field">

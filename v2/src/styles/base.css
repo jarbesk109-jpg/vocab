@@ -1592,26 +1592,26 @@ kbd {
     padding-block: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-bottom));
   }
   /* Trắc nghiệm, Đúng / Sai: thẻ câu hỏi giãn ra chiếm chỗ trống, các lựa chọn dồn xuống dưới.
-     Câu gõ chữ thì giữ ở trên, vì bàn phím chiếm nửa dưới. */
-  .app:has(.study-play:not([data-type='write'])) .main > .main-inner,
-  .app:has(.study-play:not([data-type='write'])) .screen {
+     Câu gõ chữ cũng vậy khi dùng bàn phím của Recall; dùng bàn phím của máy thì giữ ở trên, vì nó che nửa dưới. */
+  .app:has(.study-play[data-fill]) .main > .main-inner,
+  .app:has(.study-play[data-fill]) .screen {
     height: 100%;
   }
-  .screen:has(.study-play:not([data-type='write'])) {
+  .screen:has(.study-play[data-fill]) {
     grid-template-rows: minmax(0, 1fr);
   }
-  .study-play:not([data-type='write']) {
+  .study-play[data-fill] {
     display: flex;
     flex-direction: column;
   }
-  .study-play:not([data-type='write']) .study-q {
+  .study-play[data-fill] .study-q {
     flex: 1;
     grid-template-rows: minmax(9rem, 1fr) auto auto;
   }
-  .study-play:not([data-type='write']) .qcard {
+  .study-play[data-fill] .qcard {
     grid-template-rows: auto 1fr;
   }
-  .study-play:not([data-type='write']) .q-prompt {
+  .study-play[data-fill] .q-prompt {
     align-self: center;
     padding-bottom: var(--tap);
     font-size: 1.75rem;
@@ -1621,28 +1621,100 @@ kbd {
     min-height: 3.5rem;
     padding-inline: var(--space-4);
   }
-  .study-play:not([data-type='write']) .feedback {
+  .study-play[data-fill] .feedback {
     min-height: 6.5rem;
   }
-  .study-play:not([data-type='write']) .fb-actions .btn {
+  .study-play[data-fill] .fb-actions .btn {
     width: 100%;
   }
 }
 
 /* Màn hình thấp (dưới 640px): thu thẻ câu hỏi và lựa chọn để nút Tiếp không bị đẩy ra ngoài */
 @media (max-width: 44.99em) and (max-height: 39.99em) {
-  .study-play:not([data-type='write']) .study-q {
+  .study-play[data-fill] .study-q {
     grid-template-rows: minmax(6rem, 1fr) auto auto;
   }
-  .study-play:not([data-type='write']) .qcard {
+  .study-play[data-fill] .qcard {
     padding-block: var(--space-2);
   }
-  .study-play:not([data-type='write']) .q-prompt {
+  .study-play[data-fill] .q-prompt {
     padding-bottom: var(--space-2);
     font-size: 1.5rem;
   }
   .study-play .option {
     min-height: var(--tap);
+  }
+}
+
+/* ---------- Bàn phím của Recall (chỉ hiện trên điện thoại) ---------- */
+
+.keys {
+  --key-h: 3.125rem;
+  display: grid;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--gutter) + 0.25rem);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.keys-row {
+  display: flex;
+  gap: 0.3rem;
+}
+.keys-row-mid {
+  padding-inline: 5%;
+}
+.key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--key-h);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 500;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.key:active:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.key:disabled {
+  color: var(--ink-3);
+}
+.key svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.key-soft {
+  background: var(--surface-2);
+}
+.key-wide {
+  flex-grow: 1.4;
+}
+.key-space {
+  flex-grow: 4;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+.key-enter,
+.key-enter:active:not(:disabled) {
+  flex-grow: 2.6;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+@media (max-height: 39.99em) {
+  .keys {
+    --key-h: 2.625rem;
+    gap: var(--space-1);
   }
 }
 

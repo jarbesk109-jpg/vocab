@@ -12,10 +12,12 @@ type InputProps = {
   state?: 'ok' | 'bad';
   shake?: boolean;
   submitLabel: string;
+  /** Đang dùng bàn phím của Recall: không gọi bàn phím của máy, và nút gửi nằm trên bàn phím. */
+  appKeys?: boolean;
 };
 
 /** Ô gõ đáp án. Tắt mọi tự sửa của bàn phím: người học phải tự gõ đúng từng chữ. */
-export function AnswerInput({ inputRef, dir, value, onChange, onSubmit, locked, state, shake, submitLabel }: InputProps) {
+export function AnswerInput({ inputRef, dir, value, onChange, onSubmit, locked, state, shake, submitLabel, appKeys = false }: InputProps) {
   return (
     <form
       className="answer"
@@ -30,7 +32,7 @@ export function AnswerInput({ inputRef, dir, value, onChange, onSubmit, locked, 
         data-state={state}
         data-shake={shake ? '' : undefined}
         type="text"
-        inputMode="text"
+        inputMode={appKeys ? 'none' : 'text'}
         enterKeyHint="go"
         lang={dir === 'prod' ? 'en' : 'vi'}
         autoCapitalize="off"
@@ -38,15 +40,17 @@ export function AnswerInput({ inputRef, dir, value, onChange, onSubmit, locked, 
         autoComplete="off"
         spellCheck={false}
         aria-label={dir === 'prod' ? 'Đáp án tiếng Anh' : 'Đáp án tiếng Việt'}
-        placeholder={dir === 'prod' ? 'Gõ từ tiếng Anh' : 'Gõ nghĩa tiếng Việt'}
+        placeholder={dir === 'prod' ? 'Gõ từ tiếng Anh' : 'Gõ nghĩa, không cần dấu'}
         value={value}
         onChange={(e) => {
           if (!locked) onChange(e.target.value);
         }}
       />
-      <button className="btn btn-primary" type="submit" onMouseDown={(e) => e.preventDefault()}>
-        {submitLabel}
-      </button>
+      {!appKeys && (
+        <button className="btn btn-primary" type="submit" onMouseDown={(e) => e.preventDefault()}>
+          {submitLabel}
+        </button>
+      )}
     </form>
   );
 }

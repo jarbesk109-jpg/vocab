@@ -12,9 +12,11 @@ import {
 } from '../../../logic/index.js';
 import { setMuted, speak, stopSpeaking, useMuted } from '../audio';
 import { AnswerInput, ChoiceList, TrueFalse } from '../components/AnswerInput';
+import { Keyboard } from '../components/Keyboard';
 import { ProgressBar } from '../components/ProgressBar';
 import { QuestionCard } from '../components/QuestionCard';
 import type { Store, StoreState } from '../data/useStore';
+import { setKeyboard, useIsPhone, useKeyboard } from '../keyboard';
 import { clearStudyStart, hrefOf, readStudyStart } from '../router';
 import { Result, type Finished } from './Result';
 import { TestSetup, practiceCount, readTestPrefs, writeTestPrefs, type TestPrefs } from './TestSetup';
@@ -373,6 +375,8 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
   const sess = saved.state;
   const cards: any[] = deck.cards || [];
   const muted = useMuted();
+  const phone = useIsPhone();
+  const appKeys = useKeyboard() === 'app';
   const [hold, setHold] = useState<Hold | null>(null);
   const [value, setValue] = useState('');
   const [typed, setTyped] = useState('');
@@ -477,8 +481,12 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
   }, [liveKey, !hold]);
 
   useEffect(() => {
-    if (q?.type === 'write') inputRef.current?.focus();
-  }, [key, q?.type, phase]);
+    if (q?.type !== 'write') return;
+    inputRef.current?.focus();
+    // Vào thẳng bài từ Hôm nay: khung màn hình đưa focus về tiêu đề SAU bước này, nên lấy lại ở khung hình kế.
+    const f = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(f);
+  }, [key, q?.type, phase, appKeys]);
 
   useEffect(() => stopSpeaking, []);
 
@@ -536,8 +544,17 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
   const keep = (e: ReactMouseEvent) => e.preventDefault(); // bấm nút không lấy focus khỏi ô đáp án (bàn phím điện thoại không đóng)
   const label = sess.kind === 'learn' ? `${summary.mastered}/${summary.total}` : `${Math.min(sess.i + (hold ? 0 : 1), summary.total)}/${summary.total}`;
 
+  const locked = phase === 'hold' || phase === 'wrong';
+  const submitLabel = locked ? 'Tiếp' : phase === 'retype' ? 'Gõ lại' : 'Trả lời';
+  const onType = (v: string) => {
+    setValue(v);
+    if (hint) setHint(null);
+  };
+  const keys = appKeys && q.type === 'write';
+
   return (
-    <div className="study study-play" data-type={q.type}>
+    // data-fill: trên điện thoại, phần làm bài chiếm trọn chiều cao màn hình để nút bấm nằm gần ngón cái
+    <div className="study study-play" data-type={q.type} data-fill={q.type !== 'write' || keys ? '' : undefined}>
       <div className="study-bar">
         <a className="study-exit" href={hrefOf('today')} aria-label="Thoát về Hôm nay (phiên được giữ lại)">
           ← Thoát
@@ -581,15 +598,13 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
             inputRef={inputRef}
             dir={q.dir}
             value={value}
-            onChange={(v) => {
-              setValue(v);
-              if (hint) setHint(null);
-            }}
+            onChange={onType}
             onSubmit={submit}
-            locked={phase === 'hold' || phase === 'wrong'}
+            locked={locked}
             state={phase === 'hold' ? 'ok' : phase === 'wrong' ? 'bad' : undefined}
             shake={shake > 0 && hint === 'retry'}
-            submitLabel={phase === 'hold' || phase === 'wrong' ? 'Tiếp' : phase === 'retype' ? 'Gõ lại' : 'Trả lời'}
+            submitLabel={submitLabel}
+            appKeys={keys}
           />
         )}
 
@@ -652,8 +667,14 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
               Chưa nhớ, xem đáp án
             </button>
           )}
+          {phone && !appKeys && q.type === 'write' && phase === 'ask' && (
+            <button className="link-btn" type="button" onClick={() => setKeyboard('app')} onMouseDown={keep}>
+              Dùng bàn phím của Recall
+            </button>
+          )}
         </div>
       </div>
+      {keys && <Keyboard inputRef={inputRef} onChange={onType} onSubmit={submit} submitLabel={submitLabel} locked={locked} />}
     </div>
   );
 }

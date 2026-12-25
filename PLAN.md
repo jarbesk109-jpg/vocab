@@ -1182,6 +1182,12 @@ Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài 
 - `scope` là `../` để sau 2.17 icon cũ mở `/v2/` vẫn chuyển được về `/vocab/` mà không hiện thanh địa chỉ. Khi làm 2.17: đổi `scope` thành `./`, giữ nguyên `id`.
 - Học phần chia nhóm Cần ôn / Đã hẹn ngày / Chưa học / Đã xong vòng (gập), mỗi deck hai dòng: % hai chiều và 5 mốc. Viết, Kiểm tra, ngày qua mốc nằm ở màn chi tiết. Ngày quay lại thì giấu số ngày trễ.
 
+**P3.8 (25/12) Bàn phím của Recall trên điện thoại** — `v2/src/keyboard.ts`, `v2/src/components/Keyboard.tsx`
+- Khang muốn (13/11) câu tiếng Anh thì tự đổi sang bàn phím English. Web không ép được ngôn ngữ bàn phím của máy, nên Recall ẩn bàn phím đó (`inputmode="none"`) và hiện bàn phím riêng: chữ trơn, không Telex, không gợi ý từ. Tiếng Việt chấm bỏ dấu nên dùng chung cho hai chiều.
+- Mặc định bật trên điện thoại (cảm ứng, dưới 720px); đổi về bàn phím máy bằng nút góc trái dưới hoặc ở Cài đặt, nhớ theo máy. Máy tính không đổi gì.
+- Có: chữ, dấu cách, gạch nối, dấu nháy; đủ cho 350/350 đáp án trong bản sao thật ngày 11/11. Không có số và chữ hoa (chấm không phân biệt hoa thường).
+- Sửa: vào thẳng bài từ Hôm nay mà câu đầu là câu gõ thì ô đáp án bị mất focus.
+
 **Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** ghi lên Supabase thật, điện thoại thật, Safari. Test cần file JSON thật đã chạy ngày 25/12.
 
 ---
