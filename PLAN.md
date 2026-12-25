@@ -1177,6 +1177,11 @@ Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài 
 - Lệnh phát ra đúng lúc lượt gửi trước vừa xong thì phải chờ tới 30 giây (`logic/store.js` `flush`, `tests/flush-race.test.js`).
 - Bấm Enter qua câu cuối làm tắt luôn màn chúc mừng: giờ Enter không đóng trong 0,9 giây đầu.
 
+**P3.7 (25/12) Màn hình chính và danh sách Học phần gọn**
+- `manifest.webmanifest`, bộ icon PNG, `v2/src/install.ts`: cài được lên màn hình chính, mở như app. Nút nằm ở Cài đặt; Safari không có nút nên hiện lời hướng dẫn. KHÔNG có service worker: vẫn cần mạng như đã chốt.
+- `scope` là `../` để sau 2.17 icon cũ mở `/v2/` vẫn chuyển được về `/vocab/` mà không hiện thanh địa chỉ. Khi làm 2.17: đổi `scope` thành `./`, giữ nguyên `id`.
+- Học phần chia nhóm Cần ôn / Đã hẹn ngày / Chưa học / Đã xong vòng (gập), mỗi deck hai dòng: % hai chiều và 5 mốc. Viết, Kiểm tra, ngày qua mốc nằm ở màn chi tiết. Ngày quay lại thì giấu số ngày trễ.
+
 **Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** ghi lên Supabase thật, điện thoại thật, Safari. Test cần file JSON thật đã chạy ngày 25/12.
 
 ---

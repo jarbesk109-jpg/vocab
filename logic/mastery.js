@@ -94,3 +94,22 @@ export function deckProgress(set, today, kpi = 90) {
     status: deckStatus(set, today),
   };
 }
+
+/**
+ * Chia danh sách deck thành nhóm cho màn Học phần. Cần ôn (gồm học dở): trễ nhiều đứng trước;
+ * đã hẹn ngày: ngày gần đứng trước; chưa học, đã xong vòng: giữ thứ tự của người dùng.
+ * @param {any[]} decks
+ * @param {string} today
+ * @returns {{ waiting: any[], scheduled: any[], stock: any[], graduated: any[] }}
+ */
+export function groupDecks(decks, today) {
+  const g = { waiting: [], scheduled: [], stock: [], graduated: [] };
+  for (const deck of decks || []) {
+    const status = deckStatus(deck, today);
+    g[status.kind].push({ deck, status });
+  }
+  g.waiting.sort((a, b) => b.status.late - a.status.late);
+  g.scheduled.sort((a, b) => (a.status.due < b.status.due ? -1 : a.status.due > b.status.due ? 1 : 0));
+  const only = (list) => list.map((x) => x.deck);
+  return { waiting: only(g.waiting), scheduled: only(g.scheduled), stock: only(g.stock), graduated: only(g.graduated) };
+}

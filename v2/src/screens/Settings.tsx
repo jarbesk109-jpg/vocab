@@ -3,6 +3,7 @@ import { studyDay, summarize, toV1 } from '../../../logic/index.js';
 import { setMuted, useMuted } from '../audio';
 import { authErrorText } from '../auth';
 import type { StoreState, StoreStatus } from '../data/useStore';
+import { isInstalled, useInstall } from '../install';
 import { hrefOf } from '../router';
 import { supabase } from '../supabase';
 import { useTheme, type ThemeChoice } from '../theme';
@@ -136,6 +137,29 @@ type Props = {
   send: (cmd: Record<string, unknown>) => unknown;
 };
 
+/** Đưa Recall lên màn hình chính để mở như một app. Đã mở từ biểu tượng thì không hiện. */
+function Install() {
+  const install = useInstall();
+  if (isInstalled()) return null;
+  return (
+    <div className="card data-card">
+      <div className="field">
+        <span className="field-label">Màn hình chính</span>
+        <span className="muted">
+          {install
+            ? 'Đưa Recall lên màn hình chính để mở nhanh như một app.'
+            : 'Để mở nhanh như một app: vào menu của trình duyệt (Safari: nút Chia sẻ), chọn “Thêm vào màn hình chính”.'}
+        </span>
+      </div>
+      {install && (
+        <button className="btn" type="button" onClick={() => void install()}>
+          Thêm vào màn hình chính
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Màn Cài đặt (task 2.15): KPI, tắt tiếng, giao diện, dữ liệu, tài khoản, và mục Nâng cao gập sẵn. */
 export function Settings({ email, state, status, online, send }: Props) {
   const [theme, setTheme] = useTheme();
@@ -178,6 +202,8 @@ export function Settings({ email, state, status, online, send }: Props) {
           </div>
         </fieldset>
       </div>
+
+      <Install />
 
       <div className="card data-card">
         <div className="field">

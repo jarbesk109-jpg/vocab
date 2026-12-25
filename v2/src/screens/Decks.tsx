@@ -1,4 +1,4 @@
-import { deckProgress, vocabInfo } from '../../../logic/index.js';
+import { comebackInfo, deckProgress, groupDecks, vocabInfo } from '../../../logic/index.js';
 import type { StoreState } from '../data/useStore';
 import { deckHref, hrefOf, studyHref } from '../router';
 
@@ -111,9 +111,46 @@ export function WeakNote({ deck }: { deck: any }) {
   );
 }
 
-/** Màn Học phần (task 2.12b): mỗi deck một thẻ tiến độ, có nút Học và đường vào màn chi tiết. */
+/** Một deck trong danh sách, gọn trong hai dòng: tên và trạng thái; % thuộc hai chiều và 5 mốc. Chi tiết nằm ở màn riêng. */
+function DeckItem({ deck, today, kpi, calm }: { deck: any; today: string; kpi: number; calm: boolean }) {
+  const p = deckProgress(deck, today, kpi);
+  const tag = statusTag(calm ? { ...p.status, late: 0 } : p.status);
+  const passed = p.stagesPassed.filter((s) => s.passed).length;
+  return (
+    <li className="deck-item">
+      <a className="deck-item-main" href={deckHref(deck.id)}>
+        <span className="deck-item-head">
+          <span className="deck-name">{deck.name}</span>
+          <span className="tag" data-kind={tag.kind}>
+            {tag.text}
+          </span>
+          <span className="deck-item-count">{(deck.cards || []).length} thẻ</span>
+        </span>
+        <span className="deck-item-facts">
+          <span>
+            Việt → Anh <b>{p.prodPct}%</b>
+          </span>
+          <span>
+            Anh → Việt <b>{p.recogPct}%</b>
+          </span>
+          <span className="pips" role="img" aria-label={`Đã qua ${passed}/5 mốc`}>
+            {p.stagesPassed.map((s, i) => (
+              <i key={i} data-passed={s.passed ? '' : undefined} data-current={!s.passed && i === p.stageIdx ? '' : undefined} />
+            ))}
+          </span>
+        </span>
+      </a>
+      <a className="deck-item-go" href={studyHref(deck.id)} aria-label={`Học ${deck.name}`}>
+        Học
+      </a>
+    </li>
+  );
+}
+
+/** Màn Học phần: danh sách gọn chia nhóm theo việc cần làm. Bấm vào deck để xem đủ tiến độ, bấm Học để vào học. */
 export function Decks({ state, today }: { state: StoreState; today: string }) {
   const kpi: number = state.meta.settings?.kpi ?? 90;
+  const calm = comebackInfo(state.meta.activity, today).active; // ngày quay lại: không bày số ngày trễ ra
   if (!state.decks.length) {
     return (
       <div className="card empty">
@@ -124,37 +161,40 @@ export function Decks({ state, today }: { state: StoreState; today: string }) {
       </div>
     );
   }
-  return (
-    <>
-    <DecksTools state={state} />
-    <ul className="decks">
-      {state.decks.map((d: any) => {
-        const tag = statusTag(deckProgress(d, today, kpi).status);
-        return (
-          <li key={d.id} className="card deck-card">
-            <div className="deck-card-head">
-              <a className="deck-card-title" href={deckHref(d.id)}>
-                <span className="deck-name">{d.name}</span>
-                <span className="tag" data-kind={tag.kind}>
-                  {tag.text}
-                </span>
-              </a>
-              <span className="muted">{(d.cards || []).length} thẻ</span>
-            </div>
-            <WeakNote deck={d} />
-            <DeckProgress deck={d} today={today} kpi={kpi} />
-            <div className="deck-card-actions">
-              <a className="btn btn-primary" href={studyHref(d.id)}>
-                Học
-              </a>
-              <a className="btn" href={deckHref(d.id)}>
-                Chi tiết
-              </a>
-            </div>
-          </li>
-        );
-      })}
+  const g = groupDecks(state.decks, today);
+  const list = (decks: any[]) => (
+    <ul className="deck-list">
+      {decks.map((d) => (
+        <DeckItem key={d.id} deck={d} today={today} kpi={kpi} calm={calm} />
+      ))}
     </ul>
-    </>
+  );
+  const groups: [string, any[]][] = [
+    ['Cần ôn', g.waiting],
+    ['Đã hẹn ngày', g.scheduled],
+    ['Chưa học', g.stock],
+  ];
+  const onlyDone = groups.every(([, decks]) => !decks.length);
+  return (
+    <div className="decks">
+      <DecksTools state={state} />
+      {groups.map(
+        ([title, decks]) =>
+          decks.length > 0 && (
+            <section key={title} className="card deck-group">
+              <h2 className="section-title">
+                {title} <span className="deck-group-count">{decks.length}</span>
+              </h2>
+              {list(decks)}
+            </section>
+          ),
+      )}
+      {g.graduated.length > 0 && (
+        <details className="card fold deck-group" open={onlyDone}>
+          <summary>Đã xong vòng ({g.graduated.length})</summary>
+          {list(g.graduated)}
+        </details>
+      )}
+    </div>
   );
 }
