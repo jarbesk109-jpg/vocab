@@ -1146,7 +1146,7 @@ Thử thêm ngoài checklist:
 - LƯU Ý: logic nằm trong bản build v2 nên có hiệu lực trên trang thật ngay sau khi push. Từ giờ, deck qua mốc +16 trên trang thật sẽ tách thẻ sai.
 - `npm test`: 396 test xanh; `npm run build` xanh.
 
-**Phase 3, phần còn lại (24/12, Claude làm từ điện thoại theo lời Khang "build hoàn chỉnh"): nhánh `phase-3`, CHƯA push, CHƯA làm 2.17**
+**Phase 3, phần còn lại (24/12, Claude làm từ điện thoại theo lời Khang "build hoàn chỉnh"): nhánh `phase-3`, push lên `main` ngày 25/12, CHƯA làm 2.17**
 
 Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài trộn hằng tuần) và các ĐỀ XUẤT vẫn chưa làm vì Khang chưa duyệt.
 
@@ -1157,6 +1157,8 @@ Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài 
 **P3.3 Kho từ vựng** — `logic/vocab.js`, `tests/vocab.test.js`, `v2/src/screens/Vocab.tsx`
 - Kho là MỘT dòng riêng trong bảng `decks` (id `vocab-store`), không cần đổi schema. Không để trong `meta` vì `meta` gửi lại sau mỗi câu trả lời.
 - Rút deck khi: hết deck mới, hôm đó chưa có deck mới, và cổng deck mới (mục 3.2) sẽ mở. Lệnh tự kiểm tra lại điều kiện nên hai máy cùng mở chỉ ra một deck.
+- Đang học dở một deck mới thì không rút thêm deck thứ hai.
+- Trên máy Khang có bản viết dở của Fable (17/11, `logic/pool.js`, `tests/pool.test.js`, chưa commit), cùng thiết kế. Đã đối chiếu, lấy luật trên từ đó; `logic/vocab.js` thay cho bản dở.
 - Từ trùng deck khác thì bỏ khỏi kho luôn. Bản sao JSON có kèm kho; nhập bản v1 (không có kho) thì giữ kho đang có.
 - Khang nạp `kho-tu-vung.txt` ở màn Học phần → Kho từ. File đó vẫn KHÔNG đưa lên repo.
 
@@ -1175,7 +1177,7 @@ Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài 
 - Lệnh phát ra đúng lúc lượt gửi trước vừa xong thì phải chờ tới 30 giây (`logic/store.js` `flush`, `tests/flush-race.test.js`).
 - Bấm Enter qua câu cuối làm tắt luôn màn chúc mừng: giờ Enter không đóng trong 0,9 giây đầu.
 
-**Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** Supabase thật, điện thoại thật, Safari, hai nhóm test cần file JSON thật (`npm test` trên máy Khang).
+**Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** ghi lên Supabase thật, điện thoại thật, Safari. Test cần file JSON thật đã chạy ngày 25/12.
 
 ---
 

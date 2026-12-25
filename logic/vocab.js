@@ -4,6 +4,7 @@
 
 import { norm } from './answers.js';
 import { planForDay } from './comeback.js';
+import { hasStudied } from './schedule.js';
 import { mulberry32, shuffled } from './session.js';
 
 export const VOCAB_ROW_ID = 'vocab-store';
@@ -35,6 +36,8 @@ export function addWords(vocab, words) {
  */
 export function wantsVocabDraw(state, today) {
   if (!(state.vocab || []).length) return false;
+  // đang học dở một deck mới (rút từ kho hay tự soạn): xong deck đó đã, không rút thêm deck thứ hai
+  if (state.decks.some((d) => (d.stageIdx || 0) === 0 && hasStudied(d))) return false;
   const activity = state.meta.activity;
   const now = planForDay(state.decks, activity, today);
   if (now.fresh || now.stock.length) return false;

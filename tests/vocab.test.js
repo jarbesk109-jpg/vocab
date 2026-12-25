@@ -96,6 +96,21 @@ describe('vocabDraw', () => {
   });
 });
 
+describe('đang học dở một deck mới thì không rút thêm deck thứ hai', () => {
+  const answer = (s, d) => applyCommand(s, { id: 'a1', day: T, type: 'answer', deckId: d.id, cardId: d.cards[0].id, dir: 'prod', ok: true });
+  it('deck vừa rút từ kho, mới trả lời 1 câu', () => {
+    let s = applyCommand(stateOf([], {}, words(40)), cmd('vocabDraw', { seed: 7 }));
+    s = answer(s, drawn(s));
+    expect(wantsVocabDraw(s, T)).toBe(false);
+    expect(applyCommand(s, { id: 'c2', day: T, type: 'vocabDraw', seed: 9 })).toBe(s);
+  });
+  it('deck tự soạn học dở cũng vậy', () => {
+    let s = stateOf([mkDeck('a')], {}, words(40));
+    s = answer(s, s.decks[0]);
+    expect(wantsVocabDraw(s, T)).toBe(false);
+  });
+});
+
 describe('vocabInfo', () => {
   it('sắp hết kho khi còn dưới 3 deck (45 từ), không báo khi kho chưa từng dùng', () => {
     expect(VOCAB_LOW).toBe(45);
