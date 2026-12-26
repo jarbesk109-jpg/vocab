@@ -47,3 +47,28 @@ export function useIsPhone(): boolean {
 export function useKeyboard(): KeyboardChoice {
   return useSyncExternalStore(subscribe, () => (phone.matches ? choice : 'system'));
 }
+
+const BUZZ_KEY = 'recall.keyboard.buzz';
+/** Rung khi bấm phím: mặc định TẮT, vì kiểu rung của trang web thô hơn kiểu rung của bàn phím máy. */
+let buzz: boolean = (() => {
+  try {
+    return localStorage.getItem(BUZZ_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+export const canBuzz = () => buzz;
+
+export function setBuzz(next: boolean): void {
+  buzz = next;
+  try {
+    localStorage.setItem(BUZZ_KEY, next ? '1' : '0');
+  } catch {
+    /* không lưu được thì vẫn đổi cho lần này */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useBuzz(): boolean {
+  return useSyncExternalStore(subscribe, canBuzz);
+}

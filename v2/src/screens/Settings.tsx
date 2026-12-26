@@ -4,7 +4,7 @@ import { setMuted, useMuted } from '../audio';
 import { authErrorText } from '../auth';
 import type { StoreState, StoreStatus } from '../data/useStore';
 import { isInstalled, useInstall } from '../install';
-import { setKeyboard, useIsPhone, useKeyboard } from '../keyboard';
+import { setBuzz, setKeyboard, useBuzz, useIsPhone, useKeyboard } from '../keyboard';
 import { hrefOf } from '../router';
 import { supabase } from '../supabase';
 import { useTheme, type ThemeChoice } from '../theme';
@@ -167,6 +167,7 @@ export function Settings({ email, state, status, online, send }: Props) {
   const muted = useMuted();
   const phone = useIsPhone();
   const appKeys = useKeyboard() === 'app';
+  const buzz = useBuzz();
   const sum = summarize(toV1(state.meta, state.decks));
   const sync = syncText(status, online);
   const deleted: any[] = state.deleted || [];
@@ -203,6 +204,12 @@ export function Settings({ email, state, status, online, send }: Props) {
                 <span className="muted">Khỏi đổi qua lại Anh / Việt, không Telex, không gợi ý từ. Nhớ theo máy này.</span>
               </span>
             </label>
+            {appKeys && 'vibrate' in navigator && (
+              <label className="choice">
+                <input type="checkbox" checked={buzz} onChange={(e) => setBuzz(e.target.checked)} />
+                <span>Rung nhẹ khi bấm phím</span>
+              </label>
+            )}
           </div>
         </div>
       )}

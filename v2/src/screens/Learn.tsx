@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   deckStatus,
   sessionAnswer,
@@ -385,6 +385,10 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
   const [hint, setHint] = useState<'keyboard' | 'retry' | null>(null);
   const [shake, setShake] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Hàm mới nhất cho bàn phím, qua hai vỏ bọc không đổi: gõ một chữ thì bàn phím không phải vẽ lại.
+  const live = useRef<{ onType: (v: string) => void; submit: () => void }>({ onType: () => {}, submit: () => {} });
+  const keyType = useCallback((v: string) => live.current.onType(v), []);
+  const keySubmit = useCallback(() => live.current.submit(), []);
 
   const liveQ: any = useMemo(() => sessionQuestion(sess, cards), [sess, cards]);
   const liveKey = String(sess.kind === 'learn' ? sess.tries : sess.i);
@@ -551,6 +555,7 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
     if (hint) setHint(null);
   };
   const keys = appKeys && q.type === 'write';
+  live.current = { onType, submit };
 
   return (
     // data-fill: trên điện thoại, phần làm bài chiếm trọn chiều cao màn hình để nút bấm nằm gần ngón cái
@@ -674,7 +679,7 @@ function Player({ deck, saved, onStep, onFinish, onBroken, onSetup }: PlayerProp
           )}
         </div>
       </div>
-      {keys && <Keyboard inputRef={inputRef} onChange={onType} onSubmit={submit} submitLabel={submitLabel} locked={locked} />}
+      {keys && <Keyboard inputRef={inputRef} onChange={keyType} onSubmit={keySubmit} submitLabel={submitLabel} locked={locked} />}
     </div>
   );
 }

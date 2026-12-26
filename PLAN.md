@@ -1187,6 +1187,7 @@ Làm đủ mục 1–6 của "Khang ghi thêm 15/11" ở mục 6. Mục 7 (bài 
 - Mặc định bật trên điện thoại (cảm ứng, dưới 720px); đổi về bàn phím máy bằng nút góc trái dưới hoặc ở Cài đặt, nhớ theo máy. Máy tính không đổi gì.
 - Có: chữ, dấu cách, gạch nối, dấu nháy; đủ cho 350/350 đáp án trong bản sao thật ngày 11/11. Không có số và chữ hoa (chấm không phân biệt hoa thường).
 - Sửa: vào thẳng bài từ Hôm nay mà câu đầu là câu gõ thì ô đáp án bị mất focus.
+- 26/12, Khang thử trên máy thật: "phím chưa mượt". Đo thấy 21% diện tích là khe trống giữa các phím (chạm trúng thì mất chữ). Sửa: vùng chạm liền nhau (0% khe), phím sáng và phóng chữ ngay lúc chạm (không dùng `:active`), không mờ cả bàn phím giữa các câu, phím cao hơn, `touch-action: none`, rung mặc định TẮT (bật ở Cài đặt).
 
 **Đã thử:** Chrome headless với máy chủ GIẢ và dữ liệu giả (đi hết các luồng; 320, 360, 390, 430, 768, 1280px). **CHƯA thử:** ghi lên Supabase thật, điện thoại thật, Safari. Test cần file JSON thật đã chạy ngày 25/12.
 

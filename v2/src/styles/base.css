@@ -1649,49 +1649,91 @@ kbd {
 /* ---------- Bàn phím của Recall (chỉ hiện trên điện thoại) ---------- */
 
 .keys {
-  --key-h: 3.125rem;
-  display: grid;
-  gap: var(--space-2);
-  margin-inline: calc(-1 * var(--gutter) + 0.25rem);
+  --key-h: 3.5rem;
+  margin-inline: calc(-1 * var(--gutter) + 1px);
   user-select: none;
   -webkit-user-select: none;
-  touch-action: manipulation;
+  touch-action: none; /* chạm là gõ, trình duyệt không cần chờ xem có phải cuộn hay phóng to */
 }
 .keys-row {
   display: flex;
-  gap: 0.3rem;
 }
-.keys-row-mid {
-  padding-inline: 5%;
-}
+/* Vùng chạm: các phím dính liền nhau, không có khe trống */
 .key {
   flex: 1 1 0;
   min-width: 0;
   height: var(--key-h);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  display: flex;
+  padding: 0.1875rem 0.15rem;
+  background: none;
+  border: 0;
   color: var(--ink);
   font-size: 1.25rem;
   font-weight: 500;
+  touch-action: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.key:active:not(:disabled) {
+/* Hàng giữa thụt vào nửa phím: phần thụt vẫn thuộc về phím a và l */
+.keys-row-mid .key {
+  flex: 0 0 10%;
+}
+.keys-row-mid .key:first-child {
+  flex-basis: 15%;
+  padding-left: calc(5% + 0.15rem);
+}
+.keys-row-mid .key:last-child {
+  flex-basis: 15%;
+  padding-right: calc(5% + 0.15rem);
+}
+/* Phần nhìn thấy của phím */
+.cap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: background-color 120ms linear;
+}
+.key[data-down] .cap {
   background: var(--accent-soft);
   border-color: var(--accent);
+  transition: none; /* sáng lên tức thì, chỉ lúc tắt mới mờ dần */
 }
-.key:disabled {
-  color: var(--ink-3);
+.key[data-down] .cap[data-pop]::after {
+  content: attr(data-pop);
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 0.25rem);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3.25rem;
+  margin-left: -1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 1.75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.keys-row:first-child .key:first-child .cap::after {
+  left: 0;
+  margin-left: 0;
+}
+.keys-row:first-child .key:last-child .cap::after {
+  left: auto;
+  right: 0;
 }
 .key svg {
   width: 1.375rem;
   height: 1.375rem;
 }
-.key-soft {
+.key-soft .cap {
   background: var(--surface-2);
 }
 .key-wide {
@@ -1702,19 +1744,23 @@ kbd {
   color: var(--ink-2);
   font-size: var(--text-sm);
 }
-.key-enter,
-.key-enter:active:not(:disabled) {
+.key-enter {
   flex-grow: 2.6;
-  background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-ink);
   font-size: var(--text-md);
   font-weight: 700;
 }
+.key-enter .cap,
+.key-enter[data-down] .cap {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.key-enter[data-down] .cap {
+  opacity: 0.8;
+}
 @media (max-height: 39.99em) {
   .keys {
-    --key-h: 2.625rem;
-    gap: var(--space-1);
+    --key-h: 2.875rem;
   }
 }
 
